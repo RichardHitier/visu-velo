@@ -72,7 +72,11 @@ def show_resume(my_df):
         ax0.axhline(_hl, color=elev_color, lw=0.8, alpha=1, linestyle='--')
 
     # ax0.set_ylim([-4000, 1000])
-    ax0.plot(elev_df.index, elev_df.interpolate(method="pchip", order=5), color=elev_color)
+    # Curves stop at today: no extrapolation into the future
+    today = pd.Timestamp.today().normalize()
+    elev_curve = elev_df.interpolate(method="pchip", order=5)
+    elev_curve = elev_curve.where(elev_curve.index <= today)
+    ax0.plot(elev_curve.index, elev_curve, color=elev_color)
     ax0.scatter(elev_df.index, elev_df, marker="*", zorder=3, color="red", edgecolor="black", lw=0.5, s=120)
     # show start of weeks
     for monday in monday_idx:
@@ -134,7 +138,9 @@ def show_resume(my_df):
                    loc="top")  # we already handled the x-label with ax1
     ## Spline 3 (fall back to lower order when data is sparse)
     spline_order = min(3, len(moy_df.dropna()) - 1)
-    ax2.plot(moy_df.index, moy_df.interpolate(method="spline", order=spline_order), color="red", lw=2, zorder=-4)
+    moy_curve = moy_df.interpolate(method="spline", order=spline_order)
+    moy_curve = moy_curve.where(moy_curve.index <= today)
+    ax2.plot(moy_curve.index, moy_curve, color="red", lw=2, zorder=-4)
     ## Claude Cubic
     # ax2.plot(moy_df.index, moy_df.interpolate(method="cubic"), color="red", lw=2, zorder=-4)
     ## Claude PCHip
