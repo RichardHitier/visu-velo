@@ -42,7 +42,7 @@ The pipeline is: ODS/FIT file → `velo_tools/readers.py` → `velo_tools/graphe
 
 **`show_graphs.py`** — CLI entry point; hardcodes ODS file paths to `/home/richard/03COMMON/0000velo/ProgrammeCyclo_*.ods`
 
-**`visu_velo_web.py` / `web/`** — Flask app with routes `/` (home), `/parcours` (OpenRunner routes page) and `/api/routes` (its JSON). Deployed via Heroku (`Procfile`).
+**`visu_velo_web.py` / `web/`** — Flask app with routes `/` (home), `/parcours` (OpenRunner routes page), `/api/routes` (its JSON) and `/saison` (page showing `/saison.svg` full width) and `/saison.svg` (current season `show_resume`, ODS read from `VISU_VELO_ODS_DIR`, default `/home/richard/03COMMON/0000velo`). Deployed via Heroku (`Procfile`).
 
 **Utility scripts** (standalone, not imported elsewhere):
 - `stravagpx2csv.py` — GPX → CSV conversion

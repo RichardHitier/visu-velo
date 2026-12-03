@@ -7,6 +7,7 @@ result, the other ones (totals) lose theirs so LibreOffice recomputes them.
 """
 
 import re
+from pathlib import Path
 from datetime import date, timedelta
 
 from odf.element import Element
@@ -414,3 +415,14 @@ def add_journal_sheet(doc, rides):
             row.addElement(cell)
         table.addElement(row)
     doc.spreadsheet.addElement(table)
+
+
+def current_season_file(ods_dir, today=None):
+    """Path of the ProgrammeCyclo_YY-YY.ods holding today's season.
+
+    A season runs from Nov 1 to Oct 31: Dec 2026 and Oct 2027 are both 26-27.
+    """
+    today = today or date.today()
+    first = today.year if today.month >= 11 else today.year - 1
+    yy = first % 100
+    return Path(ods_dir) / f"ProgrammeCyclo_{yy:02d}-{(yy + 1) % 100:02d}.ods"

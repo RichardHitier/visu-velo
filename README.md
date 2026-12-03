@@ -1,12 +1,13 @@
 # visu-velo
 
-Quatre usages principaux :
+Cinq usages principaux :
 
 | Je veux…                       | Commande                                                      |
 |--------------------------------|---------------------------------------------------------------|
 | ods 2 PNG                      | `python show_graphs.py plot ProgrammeCyclo_25-26.ods`         |
 | intervals.ico 2 ods            | `python download_intervals.py ProgrammeCyclo_26-27.ods`       |
 | view opennrunner  trajectories | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/parcours |
+| résumé de la saison (web, SVG) | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/saison   |
 | km des 52 dernières semaines   | `python show_graphs.py weeks`                                 |
 
 Toujours activer l'env avant : `workon visu-velo`.
