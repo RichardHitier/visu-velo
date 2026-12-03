@@ -227,10 +227,7 @@ def test_update_progressions_fills_listed_weeks_only():
 
 
 def test_update_summaries_saves_calendar(season, tmp_path):
-    doc = load(str(season))
-    doc.spreadsheet.addElement(Table(name="Progressions"))
-    doc.save(str(season))
     output = tmp_path / "out.ods"
-    assert update_summaries(season, output) == (2, 2, [])
+    assert update_summaries(season, output) == (2, 2)
     saved = load(str(output))
     assert nov_cell(saved, 8, KM_COL).getAttrNS(OFFICENS, "value") == "26"

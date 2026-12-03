@@ -9,6 +9,7 @@ from velo_tools.journal import (
     _set_value,
     add_journal_sheet,
     parse_horaire,
+    read_all_seasons,
     read_historique,
     read_rides,
 )
@@ -106,3 +107,14 @@ def test_add_journal_sheet_refuses_a_second_journal(old_season):
     add_journal_sheet(old_season, [])
     with pytest.raises(ValueError, match="already has"):
         add_journal_sheet(old_season, [])
+
+
+def test_read_all_seasons_reads_every_season_file(old_season, tmp_path):
+    add_journal_sheet(old_season, read_historique(old_season))
+    old_season.save(str(tmp_path / "ProgrammeCyclo_22-23.ods"))
+    old_season.save(str(tmp_path / "ProgrammeCyclo_23-24-maj.ods"))  # skipped
+    rides = read_all_seasons(tmp_path)
+    assert [r["date"] for r in rides] == [
+        date(2022, 11, 27),
+        date(2023, 1, 22),
+    ]

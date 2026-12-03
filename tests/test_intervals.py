@@ -13,6 +13,7 @@ from velo_tools.intervals import (
     activity_to_row,
     clean_name,
     dominant_zone,
+    km_by_iso_week,
     rides_to_rows,
     weekly_km,
 )
@@ -227,3 +228,12 @@ def test_weekly_km_sums_rides_per_week():
     assert weeks[-2] == (date(2026, 11, 9), 0)
     assert weeks[-3] == (date(2026, 11, 2), 40)
     assert sum(km for _, km in weeks) == 82
+
+
+def test_km_by_iso_week_sums_per_iso_week():
+    rows = [
+        {"date": date(2023, 1, 1), "km": 20},  # Sunday: week 52 of 2022
+        {"date": date(2022, 12, 27), "km": 10.5},
+        {"date": date(2023, 1, 2), "km": 30},  # Monday: week 1 of 2023
+    ]
+    assert km_by_iso_week(rows) == {(2022, 52): 30.5, (2023, 1): 30}

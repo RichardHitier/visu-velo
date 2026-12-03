@@ -11,9 +11,8 @@ Rides are fetched over the season named in the file (26-27: 2026-11-01 to
 zone is guessed (dominant HR zone); type and comment are left for manual
 entry.
 
-Then the Calendrier and Progressions sheets are rewritten from the whole
-Journal, so manual corrections there (zone, type, km...) are taken into
-account on each run.
+Then the Calendrier sheet is rewritten from the whole Journal, so manual
+corrections there (zone, type, km...) are taken into account on each run.
 """
 
 import argparse
@@ -28,7 +27,6 @@ from odf.opendocument import load
 from velo_tools.calendrier import update_calendar
 from velo_tools.intervals import fetch_activities, rides_to_rows
 from velo_tools.journal import append_rides, journal_dates, read_rides
-from velo_tools.progressions import update_progressions
 
 
 def season_bounds(path, today=None):
@@ -42,13 +40,12 @@ def season_bounds(path, today=None):
 
 
 def update_summaries(path, output=None):
-    """Rewrite Calendrier and Progressions of path from its Journal."""
+    """Rewrite Calendrier of path from its Journal."""
     doc = load(str(path))
     rides = read_rides(doc)
     days, weeks = update_calendar(doc, rides)
-    long_weeks = update_progressions(doc, rides)
     doc.save(str(output or path))
-    return days, weeks, long_weeks
+    return days, weeks
 
 
 def main():
@@ -94,9 +91,8 @@ def main():
         numbers = ", ".join(map(str, filled))
         print(f"Wrote Journal rows n. {numbers} in {target}")
         source = target
-    days, weeks, long_weeks = update_summaries(source, target)
+    days, weeks = update_summaries(source, target)
     print(f"Calendrier: {days} days, {weeks} week times")
-    print(f"Progressions: weeks {', '.join(map(str, long_weeks)) or 'none'}")
 
 
 if __name__ == "__main__":

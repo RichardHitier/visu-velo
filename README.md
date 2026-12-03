@@ -1,6 +1,6 @@
 # visu-velo
 
-Cinq usages principaux :
+Six usages principaux :
 
 | Je veux…                       | Commande                                                      |
 |--------------------------------|---------------------------------------------------------------|
@@ -9,6 +9,7 @@ Cinq usages principaux :
 | view opennrunner  trajectories | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/parcours |
 | résumé de la saison (web, SVG) | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/saison   |
 | km des 52 dernières semaines   | `python show_graphs.py weeks`                                 |
+| km de toutes les semaines      | `python show_graphs.py years`                                 |
 
 Toujours activer l'env avant : `workon visu-velo`.
 
@@ -59,3 +60,11 @@ Pour un nouveau parcours, l'ajouter d'abord à `openrunner_routes.json` : le scr
     python show_graphs.py weeks show   # affiche au lieu d'enregistrer
 
 Une grille de 4 × 13 carrés, un par semaine (du lundi au dimanche), jusqu'à la semaine en cours incluse. La couleur va du bleu clair au bleu foncé selon les km ; une semaine sans sortie est grise. Les km viennent directement d'intervals.icu (sorties vélo uniquement), pas des ODS.
+La couleur suit une échelle fixe de 0 à 120 km : du bleu clair au bleu foncé, puis du violet au rouge au-delà d'environ 80 km.
+
+## 5. Km de toutes les semaines, année par année
+
+    python show_graphs.py years        # → annees.png
+    python show_graphs.py years show   # affiche au lieu d'enregistrer
+
+Lit tous les `ProgrammeCyclo_YY-YY.ods` de `/home/richard/03COMMON/0000velo/` (feuille Journal). Un bloc de 13 × 4 semaines ISO par année, avec l'année et son total à gauche. Chaque carré porte son numéro de semaine et ses km, avec la même échelle de couleurs que la grille des 52 semaines.

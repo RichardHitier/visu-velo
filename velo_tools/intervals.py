@@ -92,3 +92,12 @@ def weekly_km(rows, last_monday, weeks=52):
         if monday in totals:
             totals[monday] += row["km"]
     return list(totals.items())
+
+
+def km_by_iso_week(rows):
+    """Return {(iso_year, iso_week): km} summed over rows (keys date, km)."""
+    totals = {}
+    for row in rows:
+        key = tuple(row["date"].isocalendar()[:2])
+        totals[key] = totals.get(key, 0) + row["km"]
+    return totals

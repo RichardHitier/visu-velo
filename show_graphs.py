@@ -5,9 +5,22 @@ from os.path import basename, splitext
 
 import matplotlib.pyplot as plt
 
-from velo_tools.graphers import show_resume, plot_fit, plot_weekly_grid
-from velo_tools.intervals import fetch_activities, rides_to_rows, weekly_km
+from velo_tools.graphers import (
+    plot_fit,
+    plot_weekly_grid,
+    plot_years_grid,
+    show_resume,
+)
+from velo_tools.intervals import (
+    fetch_activities,
+    km_by_iso_week,
+    rides_to_rows,
+    weekly_km,
+)
+from velo_tools.journal import read_all_seasons
 from velo_tools.readers import ods_to_df, summarize, fit_to_df
+
+ODS_DIR = "/home/richard/03COMMON/0000velo"
 
 
 def print_file(filename):
@@ -52,6 +65,22 @@ def plot_weeks(_show_to_screen=False, weeks=52):
         plt.show()
     else:
         image_filename = f"semaines_{today.isoformat()}.png"
+        fig.savefig(image_filename, dpi=120)
+        print(f"Saved figure into {image_filename}")
+
+
+def plot_years(_show_to_screen=False):
+    """PNG of km per week over every season ODS in ODS_DIR."""
+    rides = read_all_seasons(ODS_DIR)
+    if not rides:
+        sys.exit(f"No ride in {ODS_DIR}/ProgrammeCyclo_YY-YY.ods")
+    last_week = tuple(date.today().isocalendar()[:2])
+    fig = plot_years_grid(km_by_iso_week(rides), last_week)
+
+    if _show_to_screen:
+        plt.show()
+    else:
+        image_filename = "annees.png"
         fig.savefig(image_filename, dpi=120)
         print(f"Saved figure into {image_filename}")
 
@@ -108,8 +137,11 @@ if __name__ == "__main__":
         show_to_screen = len(sys.argv) >= 4 and sys.argv[3] == 'show'
         plot_file(file, show_to_screen)
 
+    elif data_type == 'years':
+        plot_years(len(sys.argv) >= 3 and sys.argv[2] == 'show')
+
     elif data_type == 'weeks':
         plot_weeks(len(sys.argv) >= 3 and sys.argv[2] == 'show')
 
     else:
-        print("First arg should be in [fit, bike, plot, print, weeks]")
+        print("First arg should be in [fit, bike, plot, print, weeks, years]")

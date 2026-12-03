@@ -4,16 +4,31 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import locale
 import math
-from datetime import timedelta
+from datetime import date, timedelta
 
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.patches import Rectangle
 
-# Sequential blue ramp (light -> dark) for weekly km; empty weeks stay gray
-WEEK_RAMP = ["#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"]
+# Weekly km ramp: light blue -> dark blue -> purple -> crimson, on a fixed
+# 0..KM_SCALE scale shared by every grid (above it, the darkest color)
+WEEK_RAMP = ["#cde2fb", "#6da7ec", "#256abf", "#5b2c8f", "#a3123a"]
+KM_SCALE = 120
 EMPTY_WEEK = "#f0efec"
 DARK_INK = "#333333"
+MUTED_INK = "#777777"
+
+
+def _week_scale():
+    cmap = LinearSegmentedColormap.from_list("week_km", WEEK_RAMP)
+    return cmap, Normalize(vmin=0, vmax=KM_SCALE, clip=True)
+
+
+def _week_colors(km, cmap, norm):
+    """(fill, ink) of a week square; empty weeks are gray."""
+    if not km:
+        return EMPTY_WEEK, DARK_INK
+    return cmap(norm(km)), "white" if norm(km) > 0.4 else DARK_INK
 
 
 def plot_fit(fit_df):
@@ -220,23 +235,20 @@ def plot_weekly_grid(weeks_km, columns=13):
     rows read top to bottom, each labeled with its first Monday.
     """
     locale.setlocale(locale.LC_TIME, "fr_FR.utf8")
-    cmap = LinearSegmentedColormap.from_list("week_km", WEEK_RAMP)
-    top = max(km for _, km in weeks_km) or 1
-    norm = Normalize(vmin=0, vmax=top)
+    cmap, norm = _week_scale()
     rows = math.ceil(len(weeks_km) / columns)
 
     fig, ax = plt.subplots(figsize=(14, 5))
     for i, (monday, km) in enumerate(weeks_km):
         row, col = divmod(i, columns)
         y = rows - 1 - row  # oldest weeks on top
-        color = cmap(norm(km)) if km else EMPTY_WEEK
+        color, ink = _week_colors(km, cmap, norm)
         ax.add_patch(
             Rectangle((col + 0.05, y + 0.05), 0.9, 0.9, facecolor=color)
         )
-        ink = "white" if norm(km) > 0.55 else DARK_INK
         ax.text(col + 0.5, y + 0.78, f"{monday:%d/%m}", ha="center",
                 va="center", color=ink, fontsize=8, alpha=0.8)
-        ax.text(col + 0.5, y + 0.42, f"{km}", ha="center", va="center",
+        ax.text(col + 0.5, y + 0.42, f"{km:.0f}", ha="center", va="center",
                 color=ink, fontsize=15, weight="bold")
 
     ax.set_xlim(0, columns)
@@ -251,7 +263,7 @@ def plot_weekly_grid(weeks_km, columns=13):
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    total = sum(km for _, km in weeks_km)
+    total = round(sum(km for _, km in weeks_km))
     first = weeks_km[0][0]
     last = weeks_km[-1][0] + timedelta(days=6)
     ax.set_title(
@@ -261,5 +273,58 @@ def plot_weekly_grid(weeks_km, columns=13):
     )
     fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), ax=ax,
                  label="km / semaine", shrink=0.8, pad=0.02)
+    fig.tight_layout()
+    return fig
+
+
+def plot_years_grid(km_by_week, last_week, columns=13):
+    """One block per ISO year, `columns` weeks a row, from the first year
+    in km_by_week to last_week ((iso_year, iso_week)), which is the last
+    square drawn. Each square shows its week number and km; the year and
+    its total sit left of its block.
+
+    km_by_week is {(iso_year, iso_week): km} (see intervals.km_by_iso_week).
+    """
+    cmap, norm = _week_scale()
+    first_year, last_year = min(km_by_week)[0], last_week[0]
+    gap = 0.7
+    blocks = []  # (year, weeks drawn, rows, top y)
+    top = 0
+    for year in range(first_year, last_year + 1):
+        weeks = date(year, 12, 28).isocalendar()[1]  # 52 or 53
+        rows = math.ceil(weeks / columns)
+        drawn = last_week[1] if year == last_year else weeks
+        blocks.append((year, drawn, rows, top))
+        top += rows + gap
+
+    fig, ax = plt.subplots(figsize=(11, 0.62 * top + 0.6))
+    for year, drawn, rows, y0 in blocks:
+        for week in range(1, drawn + 1):
+            row, col = divmod(week - 1, columns)
+            x, y = col, y0 + row
+            km = km_by_week.get((year, week), 0)
+            fill, ink = _week_colors(km, cmap, norm)
+            ax.add_patch(
+                Rectangle((x + 0.05, y + 0.05), 0.9, 0.9, facecolor=fill)
+            )
+            ax.text(x + 0.5, y + 0.24, f"S{week}", ha="center",
+                    va="center", color=ink, fontsize=7, alpha=0.8)
+            if km:
+                ax.text(x + 0.5, y + 0.6, f"{km:.0f}", ha="center",
+                        va="center", color=ink, fontsize=13,
+                        weight="bold")
+        total = sum(km for (y_, _), km in km_by_week.items() if y_ == year)
+        middle = y0 + rows / 2
+        ax.text(-0.3, middle - 0.2, f"{year}", ha="right", va="center",
+                fontsize=17, weight="bold", color=DARK_INK)
+        ax.text(-0.3, middle + 0.4, f"{total:.0f} km", ha="right",
+                va="center", fontsize=10, color=MUTED_INK)
+
+    ax.set_xlim(-2.3, columns)
+    ax.set_ylim(top - gap, 0)  # first year on top
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title(f"km par semaine, {first_year} → {last_year}",
+                 fontsize=14, color=DARK_INK, loc="left")
     fig.tight_layout()
     return fig

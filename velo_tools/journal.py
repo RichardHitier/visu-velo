@@ -426,3 +426,15 @@ def current_season_file(ods_dir, today=None):
     first = today.year if today.month >= 11 else today.year - 1
     yy = first % 100
     return Path(ods_dir) / f"ProgrammeCyclo_{yy:02d}-{(yy + 1) % 100:02d}.ods"
+
+
+def read_all_seasons(ods_dir):
+    """Return the Journal rides of every ProgrammeCyclo_YY-YY.ods in ods_dir,
+    oldest season first.
+    """
+    rides = []
+    for path in sorted(
+        Path(ods_dir).glob("ProgrammeCyclo_[0-9][0-9]-[0-9][0-9].ods")
+    ):
+        rides += read_rides(load(str(path)))
+    return rides
