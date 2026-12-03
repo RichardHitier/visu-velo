@@ -17,9 +17,10 @@
     <header>
         <h1>Saison {{ season }} : sorties</h1>
         {% include "_season_nav.html" %}
+        <a href="{{ url_for('rides', season=season, unit=other) }}">voir en {{ other_label }}</a>
     </header>
     <main>
-        <img src="{{ url_for('rides_svg', season=season) }}"
+        <img src="{{ url_for('rides_svg', season=season, unit=unit) }}"
              alt="Sorties de la saison {{ season }}">
     </main>
 </body>

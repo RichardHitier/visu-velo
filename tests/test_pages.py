@@ -53,22 +53,41 @@ def text(response):
 def test_rides_page_shows_the_current_season_svg(tmp_path):
     page = text(client_for(tmp_path).get("/rides"))
     season = current(tmp_path)
-    assert f'src="/rides.svg?season={season}"' in page
+    assert f'src="/rides.svg?season={season}&amp;unit=km"' in page
     assert f"Saison {season}" in page
 
 
 def test_rides_page_shows_the_requested_season(tmp_path):
     page = text(client_for(tmp_path, "24-25").get("/rides?season=24-25"))
-    assert 'src="/rides.svg?season=24-25"' in page
+    assert 'src="/rides.svg?season=24-25&amp;unit=km"' in page
     assert "Saison 24-25" in page
 
 
-@pytest.mark.parametrize("url", ["/rides.svg", "/rides.svg?season=24-25"])
+@pytest.mark.parametrize(
+    "url",
+    ["/rides.svg", "/rides.svg?season=24-25", "/rides.svg?unit=hours"],
+)
 def test_rides_svg_returns_the_season_summary(tmp_path, url):
     response = client_for(tmp_path, "24-25").get(url)
     assert response.status_code == 200
     assert response.mimetype == "image/svg+xml"
     assert b"<svg" in response.data
+
+
+@pytest.mark.parametrize("unit, other", [("km", "hours"), ("hours", "km")])
+def test_rides_page_links_to_the_other_unit_same_season(
+    tmp_path, unit, other
+):
+    client = client_for(tmp_path, "24-25")
+    page = text(client.get(f"/rides?season=24-25&unit={unit}"))
+    assert f'src="/rides.svg?season=24-25&amp;unit={unit}"' in page
+    assert f'href="/rides?season=24-25&amp;unit={other}"' in page
+
+
+def test_rides_nav_keeps_the_unit(tmp_path):
+    client = client_for(tmp_path, "23-24", "24-25", current=False)
+    page = text(client.get("/rides?season=24-25&unit=hours"))
+    assert 'href="/rides?season=23-24&amp;unit=hours">◀ 23-24<' in page
 
 
 # season choice and navigation, on both pages
@@ -95,15 +114,15 @@ def test_pages_reject_a_malformed_season(tmp_path, url, season):
 def test_rides_nav_links_to_existing_adjacent_seasons(tmp_path):
     client = client_for(tmp_path, "23-24", "24-25", "25-26", current=False)
     page = text(client.get("/rides?season=24-25"))
-    assert 'href="/rides?season=23-24">◀ 23-24<' in page
-    assert 'href="/rides?season=25-26">25-26 ▶<' in page
+    assert 'href="/rides?season=23-24&amp;unit=km">◀ 23-24<' in page
+    assert 'href="/rides?season=25-26&amp;unit=km">25-26 ▶<' in page
 
 
 def test_rides_nav_hides_a_season_without_ods(tmp_path):
     client = client_for(tmp_path, "23-24", "24-25", current=False)
     page = text(client.get("/rides?season=23-24"))
     assert "◀" not in page
-    assert 'href="/rides?season=24-25">24-25 ▶<' in page
+    assert 'href="/rides?season=24-25&amp;unit=km">24-25 ▶<' in page
 
 
 # /weeks
@@ -141,7 +160,9 @@ def test_weeks_svg_returns_the_season_grid(tmp_path, unit):
     assert b"Saison 24-25" in response.data
 
 
-@pytest.mark.parametrize("url", ["/weeks", "/weeks.svg"])
-def test_weeks_rejects_an_unknown_unit(tmp_path, url):
+@pytest.mark.parametrize(
+    "url", ["/rides", "/rides.svg", "/weeks", "/weeks.svg"]
+)
+def test_pages_reject_an_unknown_unit(tmp_path, url):
     response = client_for(tmp_path).get(f"{url}?unit=miles")
     assert response.status_code == 400

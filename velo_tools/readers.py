@@ -57,15 +57,18 @@ def ods_to_df(file_path):
 
 def summarize(my_df):
     """
-    From a dataframe with dates and kilometers,
-    insert a new column with km sum by week
+    From a dataframe with dates, kilometers and ride times (temps),
+    insert the ride time in hours (hours) and, on Mondays, the km and
+    hours sums of the week (week_sum, week_hours)
     """
+
+    my_df["hours"] = my_df["temps"].map(_time_to_hours)
 
     # Insert two new columns: week and month (with year)
     my_df["week"] = pd.to_datetime(my_df.index).strftime('%G-%V')
     # my_df["month"] =  pd.to_datetime(my_df.index).strftime('%Y-%m')
 
-    week_sum = my_df.groupby('week').agg({"km": "sum"})
+    week_sum = my_df.groupby('week').agg({"km": "sum", "hours": "sum"})
 
     week_sum.set_index(pd.to_datetime(week_sum.index + '-1', format="%G-%V-%u"), inplace=True)
     week_sum['mondays'] = week_sum.index.strftime("%a %d/%m")
@@ -73,7 +76,15 @@ def summarize(my_df):
     my_df["date_as_str"] = my_df.index.strftime("%Y-%m-%d-%a")
 
     my_df["week_sum"] = week_sum["km"]
+    my_df["week_hours"] = week_sum["hours"]
     return my_df
+
+
+def _time_to_hours(value):
+    """datetime.time(1, 18) -> 1.3; anything else (no ride) -> NaN."""
+    if not isinstance(value, datetime.time):
+        return float("nan")
+    return value.hour + value.minute / 60 + value.second / 3600
 
 
 if __name__ == "__main__":

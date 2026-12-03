@@ -50,12 +50,38 @@ def _until_last(curve, values):
     return curve.where(curve.index <= values.last_valid_index())
 
 
-def show_resume(my_df):
+# What show_resume draws in panels 2 and 3, per unit; hour scales match
+# the km ones at about 20 km/h
+RESUME_UNITS = {
+    "km": {
+        "ride": "km", "week": "week_sum", "what": "Distance", "short": "km",
+        "ride_max": 130, "ride_ref": 50, "week_max": 180,
+        "cumul_max": 3000, "cumul_refs": [1500, 2500],
+        "label": lambda v: f"{v:g} km", "cumul_label": lambda v: f"{v:g} km",
+        "bar_label": lambda v: f"{int(v)}", "bar_fontsize": 15,
+    },
+    "hours": {
+        "ride": "hours", "week": "week_hours", "what": "Durée", "short": "h",
+        "ride_max": 6.5, "ride_ref": 2.5, "week_max": 9,
+        "cumul_max": 150, "cumul_refs": [75, 125],
+        "label": lambda v: _hours_label(v), "cumul_label": lambda v: f"{v:g}h",
+        # '2h27' is wider than '45': smaller, so adjacent weeks don't overlap
+        "bar_label": lambda v: _hours_label(v), "bar_fontsize": 11,
+    },
+}
+
+
+def show_resume(my_df, unit="km"):
+    """3 panels of a season (see readers.summarize): elevation per ride,
+    distance or time per ride with mean speed, weekly sums with their
+    cumulation; unit 'km' or 'hours' sets panels 2 and 3."""
+    scale = RESUME_UNITS[unit]
     km_df = my_df['km']
+    ride_df = my_df[scale["ride"]]
     moy_df = my_df['moy']
     type_df = my_df['type'].astype(object)  # all-empty column is float
     elev_df = my_df['elev']
-    kmsum_df = my_df['week_sum']
+    kmsum_df = my_df[scale["week"]].copy()
 
     # print(type_df)
     num_plots = 3
@@ -119,9 +145,9 @@ def show_resume(my_df):
 
     ax1 = ax[1]
 
-    ax1.set_title("Distance et Vitesse / sortie", y=1.0, pad=16)
+    ax1.set_title(f"{scale['what']} et Vitesse / sortie", y=1.0, pad=16)
     ax1.title.set_size(15)
-    ax1.set_ylim([0, 130])
+    ax1.set_ylim([0, scale["ride_max"]])
 
     # ax1.set_xlabel("Lundis", fontsize=label_fontsize, labelpad=5.0, loc="left")
 
@@ -135,12 +161,12 @@ def show_resume(my_df):
     colors = type_df.map(lambda x: type_colors.get(x, default_color))
 
     # 3- draw km bars
-    ax1.bar(km_df.index, km_df, color=colors, width=0.9, edgecolor="black", linewidth=0.5)
-    for _dl in [50]:
-        ax1.text(km_df.index[0], _dl + 0.2, f"{_dl} km", color="black", fontsize=12, horizontalalignment="right")
+    ax1.bar(ride_df.index, ride_df, color=colors, width=0.9, edgecolor="black", linewidth=0.5)
+    for _dl in [scale["ride_ref"]]:
+        ax1.text(km_df.index[0], _dl * 1.004, scale["label"](_dl), color="black", fontsize=12, horizontalalignment="right")
         ax1.axhline(_dl, color="black", lw=0.8, alpha=1, linestyle='-.')
 
-    ax1.set_ylabel("Distance (km)", color=bar_color, fontsize=label_fontsize, loc="bottom")
+    ax1.set_ylabel(f"{scale['what']} ({scale['short']})", color=bar_color, fontsize=label_fontsize, loc="bottom")
     ax1.tick_params(axis='y', labelcolor=bar_color, labelsize=label_fontsize - 5)
 
     # Show start of weeks as V-line
@@ -179,7 +205,7 @@ def show_resume(my_df):
 
     ax3 = ax[2]
 
-    ax3.set_title("Somme distance / semaine (km)", y=1.0, pad=16)
+    ax3.set_title(f"Somme {scale['what'].lower()} / semaine ({scale['short']})", y=1.0, pad=16)
     ax3.title.set_size(15)
 
     w_km_color = '#1455C5'
@@ -188,28 +214,28 @@ def show_resume(my_df):
     bar_container = ax3.bar(kmsum_df.index, kmsum_df, color=w_km_color, align='edge', width=2, zorder=2,
                             edgecolor="black")
 
-    kmsum_labels = [f"{int(v)}" if pd.notna(v) else "" for v in kmsum_df]
+    kmsum_labels = [scale["bar_label"](v) if pd.notna(v) else "" for v in kmsum_df]
     ax3.bar_label(bar_container, labels=kmsum_labels, label_type="edge", padding=10, zorder=8, color="black",
-                  fontsize=15)
+                  fontsize=scale["bar_fontsize"])
     # show start of weeks
     for monday in monday_idx:
         ax3.axvline(monday, color='black', lw=0.5, alpha=0.5, linestyle='-')
-    ax3.set_ylim([0, 180])
+    ax3.set_ylim([0, scale["week_max"]])
 
     # Cumulative distance
     cumul_color = '#ff4000'
     ax4 = ax3.twinx()  # instantiate a second axes that shares the same x-axis
     cumulated_kms = kmsum_df.cumsum()
-    ax4.plot(kmsum_df.index, cumulated_kms, color=cumul_color, linewidth=2.5, marker='o', zorder=4, label='Cumul (km)')
-    ax4.set_ylim([0, 3000])
+    ax4.plot(kmsum_df.index, cumulated_kms, color=cumul_color, linewidth=2.5, marker='o', zorder=4, label=f"Cumul ({scale['short']})")
+    ax4.set_ylim([0, scale["cumul_max"]])
 
     # Title
-    ax4.set_ylabel("Cumul (km)", fontsize=label_fontsize, color=cumul_color)
+    ax4.set_ylabel(f"Cumul ({scale['short']})", fontsize=label_fontsize, color=cumul_color)
     ax4.tick_params(axis='y', labelcolor=cumul_color)
 
-    for _sl in [1500, 2500]:
+    for _sl in scale["cumul_refs"]:
         xmax = ax4.get_xlim()[1]  # limite droite de l'axe X
-        ax4.text(xmax, _sl + 0.2, f"{_sl} km", color=cumul_color, fontsize=12,
+        ax4.text(xmax, _sl * 1.0001, scale["cumul_label"](_sl), color=cumul_color, fontsize=12,
                  horizontalalignment="right", verticalalignment="bottom")
         ax4.axhline(_sl, color=cumul_color, lw=0.8, alpha=1, linestyle='--')
 
@@ -222,7 +248,7 @@ def show_resume(my_df):
     # ax3.xaxis.set_minor_formatter(mdates.DateFormatter(date_format))
     # ax3.set_xticks(monday_idx)
     # ax3.set_xticklabels (ax3.get_xticklabels(), ha="right")
-    ax3.set_ylabel("Distance (km)", color=w_km_color, fontsize=label_fontsize, loc="bottom")
+    ax3.set_ylabel(f"{scale['what']} ({scale['short']})", color=w_km_color, fontsize=label_fontsize, loc="bottom")
     months = mdates.MonthLocator(interval=1, bymonthday=15)
     months_fmt = mdates.DateFormatter('%b')
     ax3.xaxis.set_major_locator(months)

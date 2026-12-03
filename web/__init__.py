@@ -114,19 +114,24 @@ def create_app():
 
     @app.route("/rides")
     def rides():
-        """Page showing a season ride by ride (3 panels), ?season=25-26."""
+        """Page showing a season ride by ride (3 panels) in km or hours,
+        ?season=25-26&unit=hours."""
         ods_dir = app.config["ODS_DIR"]
+        unit = _requested_unit()
+        other = "hours" if unit == "km" else "km"
         season, _ = _requested_season(ods_dir)
         return render_template(
             "rides.html", season=season,
-            **_season_nav("rides", season, ods_dir),
+            unit=unit, other=other, other_label=UNIT_LABELS[other],
+            **_season_nav("rides", season, ods_dir, unit=unit),
         )
 
     @app.route("/rides.svg")
     def rides_svg():
         """A season summary (3 panels) as SVG, read from its ODS."""
+        unit = _requested_unit()
         _, path = _requested_season(app.config["ODS_DIR"])
-        return _svg_response(show_resume(summarize(ods_to_df(path))))
+        return _svg_response(show_resume(summarize(ods_to_df(path)), unit))
 
     @app.route("/weeks")
     def weeks():
