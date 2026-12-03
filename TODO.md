@@ -28,7 +28,7 @@ On en choisit un, puis il est codé jusqu'au bout.
   - `fix_fit.py` (dépend de `fit_tool`, absent de `requirements.txt`) ;
   - `show_colors.py`, `taurize.csv` ;
   - `openrunner_routes.*` non suivis.
-- [ ] L'ancienne appli web (`/matplotlib`, `/velo`) lit un `./parcours.csv` qui n'existe plus : à réparer ou supprimer.
+- [x] L'ancienne appli web (`/matplotlib`, `/velo`) lit un `./parcours.csv` qui n'existe plus : routes supprimées.
 
 ### 4. Plus tard : relier parcours et sorties réelles
 - [ ] Rapprocher les tracés OpenRunner des sorties enregistrées (FIT/CSV) ou du programme ODS, pour savoir quels parcours ont été réellement roulés et combien de fois.

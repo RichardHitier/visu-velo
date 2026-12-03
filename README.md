@@ -51,8 +51,6 @@ La carte lit uniquement les JSON : tracé, km, D+ et cols. Les GPX ne servent qu
 
 Pour un nouveau parcours, l'ajouter d'abord à `openrunner_routes.json` : le script lit cette liste mais ne la crée pas.
 
-Le serveur propose aussi `/matplotlib` (le PNG de la saison) et `/velo` (le graphique Bokeh).
-
 ## 4. Km des 52 dernières semaines
 
     export INTERVALS_API_KEY=...  INTERVALS_ATHLETE_ID=...
