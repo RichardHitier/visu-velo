@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saison {{ season }} : {{ unit_label }} par semaine</title>
+    <style>
+        body { margin: 0; font-family: sans-serif; }
+        header { display: flex; align-items: baseline; gap: 1.5rem;
+                 padding: 0.5rem 1rem; }
+        h1 { margin: 0; font-size: 1.3rem; }
+        nav.seasons { display: flex; gap: 1rem; }
+        img { display: block; width: 100%; height: auto; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Saison {{ season }} : {{ unit_label }} par semaine</h1>
+        {% include "_season_nav.html" %}
+        <a href="{{ url_for('weeks', season=season, unit=other) }}">voir en {{ other_label }}</a>
+    </header>
+    <main>
+        <img src="{{ url_for('weeks_svg', season=season, unit=unit) }}"
+             alt="{{ unit_label }} par semaine, saison {{ season }}">
+    </main>
+</body>
+</html>

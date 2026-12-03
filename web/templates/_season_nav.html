@@ -1,0 +1,5 @@
+{# ◀ ▶ links to the adjacent seasons that have an ODS (see _season_nav) #}
+<nav class="seasons">
+    {% if prev %}<a href="{{ prev_url }}">◀ {{ prev }}</a>{% endif %}
+    {% if next %}<a href="{{ next_url }}">{{ next }} ▶</a>{% endif %}
+</nav>

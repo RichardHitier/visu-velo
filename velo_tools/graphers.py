@@ -14,14 +14,17 @@ from matplotlib.patches import Rectangle
 # 0..KM_SCALE scale shared by every grid (above it, the darkest color)
 WEEK_RAMP = ["#cde2fb", "#6da7ec", "#256abf", "#5b2c8f", "#a3123a"]
 KM_SCALE = 120
+HOURS_SCALE = 6  # hours a week: about KM_SCALE at 20 km/h
 EMPTY_WEEK = "#f0efec"
+FUTURE_WEEK = "#fbfbfa"
+FUTURE_EDGE = "#d8d6d0"
 DARK_INK = "#333333"
 MUTED_INK = "#777777"
 
 
-def _week_scale():
+def _week_scale(top=KM_SCALE):
     cmap = LinearSegmentedColormap.from_list("week_km", WEEK_RAMP)
-    return cmap, Normalize(vmin=0, vmax=KM_SCALE, clip=True)
+    return cmap, Normalize(vmin=0, vmax=top, clip=True)
 
 
 def _week_colors(km, cmap, norm):
@@ -39,6 +42,12 @@ def plot_fit(fit_df):
     ax2.plot(fit_df.index, fit_df.walking_duration, color='blue')
     ax2.plot(fit_df.index, fit_df.running_duration, color='green')
     return fig
+
+
+def _until_last(curve, values):
+    """curve with NaN after the last ride of values: an interpolated
+    curve must not be extrapolated past the data."""
+    return curve.where(curve.index <= values.last_valid_index())
 
 
 def show_resume(my_df):
@@ -87,10 +96,9 @@ def show_resume(my_df):
         ax0.axhline(_hl, color=elev_color, lw=0.8, alpha=1, linestyle='--')
 
     # ax0.set_ylim([-4000, 1000])
-    # Curves stop at today: no extrapolation into the future
-    today = pd.Timestamp.today().normalize()
-    elev_curve = elev_df.interpolate(method="pchip", order=5)
-    elev_curve = elev_curve.where(elev_curve.index <= today)
+    elev_curve = _until_last(
+        elev_df.interpolate(method="pchip", order=5), elev_df
+    )
     ax0.plot(elev_curve.index, elev_curve, color=elev_color)
     ax0.scatter(elev_df.index, elev_df, marker="*", zorder=3, color="red", edgecolor="black", lw=0.5, s=120)
     # show start of weeks
@@ -153,8 +161,9 @@ def show_resume(my_df):
                    loc="top")  # we already handled the x-label with ax1
     ## Spline 3 (fall back to lower order when data is sparse)
     spline_order = min(3, len(moy_df.dropna()) - 1)
-    moy_curve = moy_df.interpolate(method="spline", order=spline_order)
-    moy_curve = moy_curve.where(moy_curve.index <= today)
+    moy_curve = _until_last(
+        moy_df.interpolate(method="spline", order=spline_order), moy_df
+    )
     ax2.plot(moy_curve.index, moy_curve, color="red", lw=2, zorder=-4)
     ## Claude Cubic
     # ax2.plot(moy_df.index, moy_df.interpolate(method="cubic"), color="red", lw=2, zorder=-4)
@@ -273,6 +282,79 @@ def plot_weekly_grid(weeks_km, columns=13):
     )
     fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), ax=ax,
                  label="km / semaine", shrink=0.8, pad=0.02)
+    fig.tight_layout()
+    return fig
+
+
+def _hours_label(hours):
+    """4.5 -> '4h30'."""
+    minutes = round(hours * 60)
+    return f"{minutes // 60}h{minutes % 60:02d}"
+
+
+def plot_season_grid(weeks, unit, today, title, columns=13):
+    """Draw one square per season week, colored by its total, `columns`
+    weeks a row.
+
+    weeks is [(monday, total)] oldest first (see season.weekly_totals),
+    total in km or hours (unit 'km' or 'hours'). Weeks after today's are
+    drawn empty, today's week is outlined. title starts the figure title.
+    """
+    locale.setlocale(locale.LC_TIME, "fr_FR.utf8")
+    in_hours = unit == "hours"
+    cmap, norm = _week_scale(HOURS_SCALE if in_hours else KM_SCALE)
+    label = _hours_label if in_hours else (lambda km: f"{km:.0f}")
+    rows = math.ceil(len(weeks) / columns)
+    this_monday = today - timedelta(days=today.weekday())
+
+    fig, ax = plt.subplots(figsize=(14, 5))
+    for i, (monday, total) in enumerate(weeks):
+        row, col = divmod(i, columns)
+        y = rows - 1 - row  # first weeks on top
+        future = monday > this_monday
+        if future:
+            fill, ink, edge, width = FUTURE_WEEK, MUTED_INK, FUTURE_EDGE, 1
+        else:
+            fill, ink = _week_colors(total, cmap, norm)
+            edge, width = "none", 0
+        if monday == this_monday:
+            edge, width = DARK_INK, 2.5
+        ax.add_patch(
+            Rectangle((col + 0.05, y + 0.05), 0.9, 0.9, facecolor=fill,
+                      edgecolor=edge, linewidth=width)
+        )
+        ax.text(col + 0.5, y + 0.78, f"{monday:%d/%m}", ha="center",
+                va="center", color=ink, fontsize=8, alpha=0.8)
+        if not future:
+            ax.text(col + 0.5, y + 0.42, label(total), ha="center",
+                    va="center", color=ink, fontsize=15, weight="bold")
+
+    ax.set_xlim(0, columns)
+    ax.set_ylim(0, rows)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks(
+        [rows - 1 - r + 0.5 for r in range(rows)],
+        [f"{weeks[r * columns][0]:%d %b %Y}" for r in range(rows)],
+    )
+    ax.tick_params(length=0, labelsize=11)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+    total = label(sum(t for _, t in weeks))
+    first = weeks[0][0]
+    last = weeks[-1][0] + timedelta(days=6)
+    ax.set_title(
+        f"{title} : {total}{'' if in_hours else ' km'}"
+        f"  ({first:%d %b %Y} → {last:%d %b %Y})",
+        fontsize=14, color=DARK_INK, pad=12,
+    )
+    bar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), ax=ax,
+                       label=f"{'heures' if in_hours else 'km'} / semaine",
+                       shrink=0.8, pad=0.02)
+    if in_hours:
+        bar.set_ticks(range(HOURS_SCALE + 1),
+                      labels=[f"{h}h" for h in range(HOURS_SCALE + 1)])
     fig.tight_layout()
     return fig
 

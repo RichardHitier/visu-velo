@@ -428,6 +428,27 @@ def current_season_file(ods_dir, today=None):
     return Path(ods_dir) / f"ProgrammeCyclo_{yy:02d}-{(yy + 1) % 100:02d}.ods"
 
 
+def _season_years(season):
+    """'25-26' -> 25; ValueError unless it is 'YY-YY' with consecutive
+    years ('99-00' included)."""
+    match = re.fullmatch(r"(\d{2})-(\d{2})", season)
+    if not match or (int(match[1]) + 1) % 100 != int(match[2]):
+        raise ValueError(f"Season must look like 25-26, not {season!r}")
+    return int(match[1])
+
+
+def season_file(ods_dir, season):
+    """Path of the ODS of season '25-26': ods_dir/ProgrammeCyclo_25-26.ods."""
+    _season_years(season)
+    return Path(ods_dir) / f"ProgrammeCyclo_{season}.ods"
+
+
+def adjacent_season(season, step):
+    """The season `step` seasons after season: ('25-26', -1) -> '24-25'."""
+    yy = (_season_years(season) + step) % 100
+    return f"{yy:02d}-{(yy + 1) % 100:02d}"
+
+
 def read_all_seasons(ods_dir):
     """Return the Journal rides of every ProgrammeCyclo_YY-YY.ods in ods_dir,
     oldest season first.
