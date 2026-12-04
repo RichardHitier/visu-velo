@@ -54,6 +54,20 @@ La carte lit uniquement les JSON : tracé, km, D+ et cols. Les GPX ne servent qu
 
 Pour un nouveau parcours, l'ajouter d'abord à `openrunner_routes.json` : le script lit cette liste mais ne la crée pas.
 
+## Site web en local
+
+    workon visu-velo
+    gunicorn --reload visu_velo_web:app   # Ctrl+C pour arrêter
+
+| Page                           | Contenu                                  |
+|--------------------------------|------------------------------------------|
+| http://127.0.0.1:8000/rides    | la saison sortie par sortie (3 panneaux) |
+| http://127.0.0.1:8000/weeks    | les 52 semaines de la saison             |
+| http://127.0.0.1:8000/parcours | les parcours OpenRunner                  |
+
+`?unit=hours` affiche les durées au lieu des km, `?season=25-26` une autre saison ; les liens ◀ ▶ et « voir en … » de chaque page font la même chose.
+Les ODS sont lus dans `/home/richard/03COMMON/0000velo`, sauf si `VISU_VELO_ODS_DIR` indique un autre dossier.
+
 ## 4. Km des 52 dernières semaines
 
     export INTERVALS_API_KEY=...  INTERVALS_ATHLETE_ID=...
