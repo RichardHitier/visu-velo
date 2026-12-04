@@ -1,0 +1,9 @@
+{# Site-wide menu; the current page's link is marked aria-current #}
+<nav class="menu">
+    {% for endpoint, label in [("rides", "Sorties"),
+                               ("weeks", "Semaines"),
+                               ("routes", "Parcours")] %}
+    <a href="{{ url_for(endpoint) }}"
+       {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>

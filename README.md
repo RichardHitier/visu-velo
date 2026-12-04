@@ -6,7 +6,7 @@ Sept usages principaux :
 |--------------------------------|---------------------------------------------------------------|
 | ods 2 PNG                      | `python show_graphs.py plot ProgrammeCyclo_25-26.ods`         |
 | intervals.ico 2 ods            | `python download_intervals.py ProgrammeCyclo_26-27.ods`       |
-| view opennrunner  trajectories | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/parcours |
+| view opennrunner  trajectories | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/routes |
 | saison sortie par sortie (web) | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/rides    |
 | 52 semaines de la saison (web) | `gunicorn visu_velo_web:app` → http://127.0.0.1:8000/weeks    |
 | km des 52 dernières semaines   | `python show_graphs.py weeks`                                 |
@@ -41,7 +41,7 @@ Ajoute une feuille Journal remplie depuis la feuille Historique (sorties vélo s
 
     python download_openrunner.py --activity   # JSON manquants → data/openrunner/<id>.json
     python download_openrunner.py              # GPX manquants  → data/openrunner/<id>.gpx
-    gunicorn visu_velo_web:app                 # puis http://127.0.0.1:8000/parcours
+    gunicorn visu_velo_web:app                 # puis http://127.0.0.1:8000/routes
 
 La carte lit uniquement les JSON : tracé, km, D+ et cols. Les GPX ne servent que de sauvegarde. Les fichiers déjà présents ne sont pas retéléchargés.
 
@@ -63,7 +63,7 @@ Pour un nouveau parcours, l'ajouter d'abord à `openrunner_routes.json` : le scr
 |--------------------------------|------------------------------------------|
 | http://127.0.0.1:8000/rides    | la saison sortie par sortie (3 panneaux) |
 | http://127.0.0.1:8000/weeks    | les 52 semaines de la saison             |
-| http://127.0.0.1:8000/parcours | les parcours OpenRunner                  |
+| http://127.0.0.1:8000/routes | les parcours OpenRunner                  |
 
 `?unit=hours` affiche les durées au lieu des km, `?season=25-26` une autre saison ; les liens ◀ ▶ et « voir en … » de chaque page font la même chose.
 Les ODS sont lus dans `/home/richard/03COMMON/0000velo`, sauf si `VISU_VELO_ODS_DIR` indique un autre dossier.

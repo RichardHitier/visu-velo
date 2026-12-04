@@ -51,7 +51,7 @@ def test_api_routes(client):
     assert [r["id"] for r in response.get_json()] == [24998312, 18107319]
 
 
-def test_parcours_page(client):
-    response = client.get("/parcours")
+def test_routes_page(client):
+    response = client.get("/routes")
     assert response.status_code == 200
     assert b'id="map"' in response.data

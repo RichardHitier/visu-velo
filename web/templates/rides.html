@@ -12,8 +12,10 @@
         nav.seasons { display: flex; gap: 1rem; }
         img { display: block; width: 100%; height: auto; }
     </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
 </head>
 <body>
+    {% include "_menu.html" %}
     <header>
         <h1>Saison {{ season }} : sorties</h1>
         {% include "_season_nav.html" %}

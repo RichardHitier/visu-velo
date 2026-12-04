@@ -20,7 +20,7 @@ function baseStyle(route) {
         dashArray: route.activity === ROAD_ACTIVITY ? null : DASH,
     };
 }
-const VIEW_KEY = "parcours.mapView";
+const VIEW_KEY = "routes.mapView";
 
 // Last saved {lat, lng, zoom}, or null when absent or storage unavailable.
 function loadView() {

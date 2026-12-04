@@ -1,6 +1,7 @@
 import datetime
 import io
 import os
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -40,6 +41,7 @@ OPENRUNNER_DIR = Path(__file__).resolve().parent.parent / "data" / "openrunner"
 ODS_DIR = os.environ.get(
     "VISU_VELO_ODS_DIR", "/home/richard/03COMMON/0000velo"
 )
+CACHE_DIR = os.environ.get("VISU_VELO_CACHE_DIR", "/tmp/visu-velo-cache")
 
 
 @lru_cache
@@ -91,22 +93,42 @@ def _requested_unit():
     return unit
 
 
-def _svg_response(fig):
-    """The figure as an SVG response; the figure is closed."""
-    svg = io.StringIO()
-    fig.savefig(svg, format="svg")
-    plt.close(fig)
-    return Response(svg.getvalue(), mimetype="image/svg+xml")
+def _cached_svg(cache_dir, name, stamp, make_fig):
+    """SVG response of make_fig(), kept as cache_dir/name_stamp.svg.
+
+    stamp changes when the figure must be redrawn (the ODS was modified,
+    a new day...): the figure is then drawn once and the older
+    name_*.svg files are removed. The file is written under a temporary
+    name then renamed, so concurrent workers never read half a file.
+    """
+    cache_dir = Path(cache_dir)
+    path = cache_dir / f"{name}_{stamp}.svg"
+    if not path.exists():
+        fig = make_fig()
+        svg = io.StringIO()
+        fig.savefig(svg, format="svg")
+        plt.close(fig)
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            "w", dir=cache_dir, suffix=".tmp", delete=False
+        ) as tmp:
+            tmp.write(svg.getvalue())
+        os.replace(tmp.name, path)
+        for old in cache_dir.glob(f"{name}_*.svg"):
+            if old != path:
+                old.unlink(missing_ok=True)
+    return Response(path.read_text(), mimetype="image/svg+xml")
 
 
 def create_app():
     app = Flask(__name__)
     app.config.setdefault("OPENRUNNER_DIR", OPENRUNNER_DIR)
     app.config.setdefault("ODS_DIR", ODS_DIR)
+    app.config.setdefault("CACHE_DIR", CACHE_DIR)
 
-    @app.route("/parcours")
-    def parcours():
-        return render_template("parcours.html")
+    @app.route("/routes")
+    def routes():
+        return render_template("routes.html")
 
     @app.route("/api/routes")
     def api_routes():
@@ -128,10 +150,15 @@ def create_app():
 
     @app.route("/rides.svg")
     def rides_svg():
-        """A season summary (3 panels) as SVG, read from its ODS."""
+        """A season summary (3 panels) as SVG, read from its ODS; redrawn
+        only when the ODS changes."""
         unit = _requested_unit()
-        _, path = _requested_season(app.config["ODS_DIR"])
-        return _svg_response(show_resume(summarize(ods_to_df(path)), unit))
+        season, path = _requested_season(app.config["ODS_DIR"])
+        return _cached_svg(
+            app.config["CACHE_DIR"], f"rides_{season}_{unit}",
+            path.stat().st_mtime_ns,
+            lambda: show_resume(summarize(ods_to_df(path)), unit),
+        )
 
     @app.route("/weeks")
     def weeks():
@@ -150,16 +177,24 @@ def create_app():
 
     @app.route("/weeks.svg")
     def weeks_svg():
-        """52 weeks of a season as SVG, colored by km or hours."""
+        """52 weeks of a season as SVG, colored by km or hours; redrawn
+        when the ODS changes or on a new day (today is marked)."""
         unit = _requested_unit()
         season, path = _requested_season(app.config["ODS_DIR"])
-        weeks = weekly_totals(
-            read_rides(load(str(path))), season_first_monday(path), unit
+        today = datetime.date.today()
+
+        def make_fig():
+            weeks = weekly_totals(
+                read_rides(load(str(path))), season_first_monday(path), unit
+            )
+            return plot_season_grid(
+                weeks, unit, today, title=f"Saison {season}",
+            )
+
+        return _cached_svg(
+            app.config["CACHE_DIR"], f"weeks_{season}_{unit}",
+            f"{path.stat().st_mtime_ns}_{today.isoformat()}", make_fig,
         )
-        fig = plot_season_grid(
-            weeks, unit, datetime.date.today(), title=f"Saison {season}",
-        )
-        return _svg_response(fig)
 
     @app.route("/")
     def home():

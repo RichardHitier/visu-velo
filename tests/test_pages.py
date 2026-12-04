@@ -1,3 +1,4 @@
+import os
 import shutil
 from datetime import date
 from pathlib import Path
@@ -35,6 +36,7 @@ def client_for(ods_dir, *seasons, current=True):
         shutil.copy(FIXTURE, season_file(ods_dir, season))
     app = create_app()
     app.config["ODS_DIR"] = ods_dir
+    app.config["CACHE_DIR"] = Path(ods_dir) / "cache"
     return app.test_client()
 
 
@@ -166,3 +168,54 @@ def test_weeks_svg_returns_the_season_grid(tmp_path, unit):
 def test_pages_reject_an_unknown_unit(tmp_path, url):
     response = client_for(tmp_path).get(f"{url}?unit=miles")
     assert response.status_code == 400
+
+
+# menu
+
+
+@pytest.mark.parametrize(
+    "url, label",
+    [("/rides", "Sorties"), ("/weeks", "Semaines"), ("/routes", "Parcours")],
+)
+def test_every_page_has_the_menu_with_its_link_current(tmp_path, url, label):
+    page = text(client_for(tmp_path).get(url))
+    for href in ("/rides", "/weeks", "/routes"):
+        assert f'<a href="{href}"' in page
+    assert f'aria-current="page">{label}</a>' in page
+    assert page.count('aria-current="page"') == 1
+
+
+# SVG cache
+
+SVG_URLS = ["/rides.svg", "/weeks.svg"]
+
+
+def _no_drawing(*args, **kwargs):
+    raise AssertionError("figure drawn instead of read from cache")
+
+
+@pytest.mark.parametrize("url", SVG_URLS)
+def test_svg_is_drawn_once_then_read_from_cache(tmp_path, monkeypatch, url):
+    client = client_for(tmp_path)
+    first = client.get(url).data
+    monkeypatch.setattr("web.show_resume", _no_drawing)
+    monkeypatch.setattr("web.plot_season_grid", _no_drawing)
+    second = client.get(url)
+    assert second.status_code == 200
+    assert second.data == first
+
+
+@pytest.mark.parametrize("url", SVG_URLS)
+def test_svg_is_redrawn_when_the_ods_changes(tmp_path, url):
+    client = client_for(tmp_path)
+    client.get(url)
+    cache = tmp_path / "cache"
+    before = {f.name for f in cache.glob("*.svg")}
+    ods = current_season_file(tmp_path)
+    mtime = ods.stat().st_mtime_ns + 10**9
+    os.utime(ods, ns=(mtime, mtime))
+    assert client.get(url).status_code == 200
+    after = {f.name for f in cache.glob("*.svg")}
+    assert len(before) == len(after) == 1
+    assert before != after
+    assert str(mtime) in after.pop()
