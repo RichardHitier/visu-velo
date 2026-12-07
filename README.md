@@ -54,6 +54,21 @@ La carte lit uniquement les JSON : tracé, km, D+ et cols. Les GPX ne servent qu
 
 Pour un nouveau parcours, l'ajouter d'abord à `openrunner_routes.json` : le script lit cette liste mais ne la crée pas.
 
+### Sorties réelles, depuis intervals.icu
+
+    export INTERVALS_API_KEY=...  INTERVALS_ATHLETE_ID=...
+    python download_intervals_tracks.py                      # 60 derniers jours → data/intervals/<id>.json
+    python download_intervals_tracks.py --oldest 2020-01-01  # tout l'historique, la première fois
+
+Puis http://127.0.0.1:8000/routes?source=intervals, ou le bouton « intervals.icu » en haut de la carte (« OpenRunner » pour revenir aux parcours).
+
+Un fichier par sortie vélo, tracé simplifié à une dizaine de mètres près. Les sorties déjà présentes ne sont pas retéléchargées. Une sortie sans GPS (home trainer) est notée, vide, pour ne pas être redemandée. Les sorties importées de Strava sont ignorées : intervals.icu ne donne pas leurs données. Les nouvelles sorties apparaissent sans relancer le site.
+
+Sur le VPS, la mise à jour de la nuit (`deploy/update.sh`) télécharge les 60 derniers jours. Pour l'historique, une fois, depuis le compte `debian` :
+
+    cd ~/visu-velo && set -a && . ~/.config/visu-velo/intervals.env && set +a \
+        && .venv/bin/python download_intervals_tracks.py --oldest 2020-01-01
+
 ## Site web en local
 
     workon visu-velo
@@ -63,7 +78,7 @@ Pour un nouveau parcours, l'ajouter d'abord à `openrunner_routes.json` : le scr
 |--------------------------------|------------------------------------------|
 | http://127.0.0.1:8000/rides    | la saison sortie par sortie (3 panneaux) |
 | http://127.0.0.1:8000/weeks    | les 52 semaines de la saison             |
-| http://127.0.0.1:8000/routes | les parcours OpenRunner                  |
+| http://127.0.0.1:8000/routes   | les parcours OpenRunner, ou les sorties intervals.icu (`?source=intervals`) |
 
 `?unit=hours` affiche les durées au lieu des km, `?season=25-26` une autre saison ; les liens ◀ ▶ et « voir en … » de chaque page font la même chose.
 Les ODS sont lus dans `/home/richard/03COMMON/0000velo`, sauf si `VISU_VELO_ODS_DIR` indique un autre dossier.

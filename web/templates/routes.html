@@ -3,15 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parcours OpenRunner</title>
+    <title>{{ title }}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='routes.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
 </head>
-<body>
+<body data-source="{{ source }}">
     {% include "_menu.html" %}
     <header>
-        <h1>Parcours OpenRunner</h1>
+        <h1>{{ title }}</h1>
+        <nav class="sources">
+            {% for key, label in sources.items() %}
+            <a href="{{ url_for('routes', source=key) }}"
+               {% if key == source %}class="current"{% endif %}>{{ label.split()[-1] }}</a>
+            {% endfor %}
+        </nav>
         <span id="count"></span>
     </header>
     <main>
@@ -23,7 +29,8 @@
                 <label>Année
                     <select name="year"><option value="">Toutes</option></select>
                 </label>
-                <label>Type
+                {# intervals.icu rides have no loop type: the filter stays empty #}
+                <label{% if source != "openrunner" %} hidden{% endif %}>Type
                     <select name="loop_type">
                         <option value="">Tous</option>
                         <option value="loop">Boucle</option>

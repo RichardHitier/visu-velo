@@ -1,14 +1,26 @@
-// Map of all OpenRunner routes, one polyline per route with its own color.
+// Map of all OpenRunner routes, or of the rides recorded on intervals.icu
+// (?source=intervals), one polyline per route with its own color.
 
+const SOURCE = document.body.dataset.source || "openrunner";
 const BASE_STYLE = { weight: 3, opacity: 0.8 };
 const HIGHLIGHT_STYLE = { weight: 6, opacity: 1 };
 const HIDDEN_STYLE = { opacity: 0 };
-const ROAD_ACTIVITY = "CYCLING";
+// Road rides: OpenRunner says CYCLING, intervals.icu says Ride
+const ROAD_ACTIVITIES = new Set(["CYCLING", "Ride"]);
 const DASH = "6 6";
+
+function isRoad(route) {
+    return ROAD_ACTIVITIES.has(route.activity);
+}
+
+// Number of an id: OpenRunner ids are numbers, intervals.icu ones "i123456".
+function idNumber(id) {
+    return Number(String(id).replace(/\D/g, "")) || 0;
+}
 
 // Stable, well spread color per route: golden-angle hue stepping on the id.
 function routeColor(route) {
-    const hue = (route.id * 137.508) % 360;
+    const hue = (idNumber(route.id) * 137.508) % 360;
     return `hsl(${hue.toFixed(0)}, 75%, 42%)`;
 }
 
@@ -17,8 +29,14 @@ function baseStyle(route) {
     return {
         ...BASE_STYLE,
         color: routeColor(route),
-        dashArray: route.activity === ROAD_ACTIVITY ? null : DASH,
+        dashArray: isRoad(route) ? null : DASH,
     };
+}
+
+function sourceLink(route) {
+    return SOURCE === "intervals"
+        ? `<a href="https://intervals.icu/activities/${route.id}" target="_blank" rel="noopener">intervals.icu</a>`
+        : `<a href="https://www.openrunner.com/route-details/${route.id}" target="_blank" rel="noopener">OpenRunner</a>`;
 }
 const VIEW_KEY = "routes.mapView";
 
@@ -86,12 +104,12 @@ function popupHtml(route) {
         ${route.distance_km} km · D+ ${dplus} m · ${route.date}<br>
         ${escapeHtml(route.start)}
         ${passes}
-        <br><a href="https://www.openrunner.com/route-details/${route.id}" target="_blank" rel="noopener">OpenRunner</a>
+        <br>${sourceLink(route)}
     </div>`;
 }
 
 function addLegend(map, routes) {
-    const road = routes.filter((r) => r.activity === ROAD_ACTIVITY).length;
+    const road = routes.filter(isRoad).length;
     const legend = L.control({ position: "bottomright" });
     legend.onAdd = () => {
         const div = L.DomUtil.create("div", "legend");
@@ -170,7 +188,7 @@ async function main() {
         attribution: "&copy; OpenStreetMap contributors",
     }).addTo(map);
 
-    const routes = await (await fetch("/api/routes")).json();
+    const routes = await (await fetch(`/api/routes?source=${SOURCE}`)).json();
     const byId = new Map(routes.map((r) => [String(r.id), r]));
     const form = document.getElementById("filters");
     const tbody = document.querySelector("#routes tbody");
@@ -226,7 +244,8 @@ async function main() {
             th.classList.toggle("sorted-asc", th.dataset.sort === sort.key && sort.dir === 1);
             th.classList.toggle("sorted-desc", th.dataset.sort === sort.key && sort.dir === -1);
         }
-        count.textContent = `${shown.length} / ${routes.length} parcours`;
+        const noun = SOURCE === "intervals" ? "sorties" : "parcours";
+        count.textContent = `${shown.length} / ${routes.length} ${noun}`;
     }
 
     form.addEventListener("input", render);

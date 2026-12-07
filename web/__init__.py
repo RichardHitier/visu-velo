@@ -36,8 +36,15 @@ from velo_tools.season import (  # noqa: E402
     season_first_monday,
     weekly_totals,
 )
+from velo_tools.tracks import load_tracks  # noqa: E402
 
 OPENRUNNER_DIR = Path(__file__).resolve().parent.parent / "data" / "openrunner"
+INTERVALS_DIR = Path(__file__).resolve().parent.parent / "data" / "intervals"
+# ?source= of /routes: (title, config key of its folder)
+ROUTE_SOURCES = {
+    "openrunner": ("Parcours OpenRunner", "OPENRUNNER_DIR"),
+    "intervals": ("Sorties intervals.icu", "INTERVALS_DIR"),
+}
 ODS_DIR = os.environ.get(
     "VISU_VELO_ODS_DIR", "/home/richard/03COMMON/0000velo"
 )
@@ -48,6 +55,22 @@ CACHE_DIR = os.environ.get("VISU_VELO_CACHE_DIR", "/tmp/visu-velo-cache")
 def cached_routes(data_dir):
     """Route summaries of data_dir, read once per process."""
     return load_routes(data_dir)
+
+
+@lru_cache(maxsize=4)
+def cached_tracks(data_dir, stamp):
+    """Ride tracks of data_dir; stamp (the folder's mtime) changes when the
+    nightly download adds a ride, so new rides show without a restart."""
+    return load_tracks(data_dir)
+
+
+def _requested_source():
+    """?source= of /routes and /api/routes (default openrunner); 400 if
+    unknown."""
+    source = request.args.get("source", "openrunner")
+    if source not in ROUTE_SOURCES:
+        abort(400, f"Unknown source {source!r}")
+    return source
 
 
 def _season_name(path):
@@ -123,16 +146,30 @@ def _cached_svg(cache_dir, name, stamp, make_fig):
 def create_app():
     app = Flask(__name__)
     app.config.setdefault("OPENRUNNER_DIR", OPENRUNNER_DIR)
+    app.config.setdefault("INTERVALS_DIR", INTERVALS_DIR)
     app.config.setdefault("ODS_DIR", ODS_DIR)
     app.config.setdefault("CACHE_DIR", CACHE_DIR)
 
     @app.route("/routes")
     def routes():
-        return render_template("routes.html")
+        """Map of the OpenRunner routes, or of the rides recorded on
+        intervals.icu with ?source=intervals."""
+        source = _requested_source()
+        return render_template(
+            "routes.html",
+            source=source,
+            title=ROUTE_SOURCES[source][0],
+            sources={key: title for key, (title, _) in ROUTE_SOURCES.items()},
+        )
 
     @app.route("/api/routes")
     def api_routes():
-        return jsonify(cached_routes(str(app.config["OPENRUNNER_DIR"])))
+        source = _requested_source()
+        data_dir = Path(app.config[ROUTE_SOURCES[source][1]])
+        if source == "openrunner":
+            return jsonify(cached_routes(str(data_dir)))
+        stamp = data_dir.stat().st_mtime_ns if data_dir.exists() else 0
+        return jsonify(cached_tracks(str(data_dir), stamp))
 
     @app.route("/rides")
     def rides():

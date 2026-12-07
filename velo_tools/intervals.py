@@ -6,6 +6,7 @@ from datetime import date, timedelta
 import requests
 
 API_URL = "https://intervals.icu/api/v1/athlete/{athlete_id}/activities"
+STREAMS_URL = "https://intervals.icu/api/v1/activity/{activity_id}/streams.json"
 DATE_PREFIX = re.compile(r"^\d{8}[_\-\s]*")
 MAX_ZONE = 5  # the Calendrier legend stops at Z5
 
@@ -20,6 +21,27 @@ def fetch_activities(athlete_id, api_key, oldest, newest):
     )
     response.raise_for_status()
     return response.json()
+
+
+def fetch_track(activity_id, api_key):
+    """Return the GPS track of one activity as [(lat, lon), ...].
+
+    intervals.icu sends latitudes in 'data' and longitudes in 'data2';
+    points without a fix are None and are dropped. Empty when the
+    activity has no GPS (home trainer, Strava import...).
+    """
+    response = requests.get(
+        STREAMS_URL.format(activity_id=activity_id),
+        auth=("API_KEY", api_key),
+        params={"types": "latlng"},
+        timeout=30,
+    )
+    response.raise_for_status()
+    for stream in response.json():
+        if stream.get("type") == "latlng":
+            pairs = zip(stream.get("data") or [], stream.get("data2") or [])
+            return [(lat, lon) for lat, lon in pairs if None not in (lat, lon)]
+    return []
 
 
 def is_ride(activity):

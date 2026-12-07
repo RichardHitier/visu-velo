@@ -23,6 +23,31 @@ header h1 {
     font-size: 1.2rem;
 }
 
+/* OpenRunner / intervals.icu switch */
+header nav.sources {
+    display: flex;
+    border: 1px solid #888;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+header nav.sources a {
+    padding: 0.15rem 0.6rem;
+    color: #ddd;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+header nav.sources a:hover {
+    background: #444;
+}
+
+header nav.sources a.current {
+    background: #f2b134;
+    color: #2b2b2b;
+    font-weight: bold;
+}
+
 main {
     flex: 1;
     display: flex;
