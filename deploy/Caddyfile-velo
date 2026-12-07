@@ -1,0 +1,12 @@
+velo.co-libri.org {
+	# Certificate via TLS-ALPN challenge on 443 (HTTP challenge needs port 80)
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	basic_auth {
+		richard <hash from `caddy hash-password`>
+	}
+	reverse_proxy 127.0.0.1:8092
+}

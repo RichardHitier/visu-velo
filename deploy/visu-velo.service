@@ -1,0 +1,13 @@
+[Unit]
+Description=visu-velo web page (backend behind Caddy, 127.0.0.1:8092)
+After=network.target
+
+[Service]
+User=debian
+WorkingDirectory=/home/debian/visu-velo
+Environment=VISU_VELO_ODS_DIR=/home/debian/visu-velo-data
+ExecStart=/home/debian/visu-velo/.venv/bin/gunicorn -b 127.0.0.1:8092 visu_velo_web:app
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
