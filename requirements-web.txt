@@ -1,0 +1,10 @@
+# Web page only (gunicorn visu_velo_web:app); requirements.txt adds the notebooks.
+flask
+gunicorn
+pandas
+matplotlib
+odfpy
+gpxpy
+scipy
+numpy
+requests
