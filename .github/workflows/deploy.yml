@@ -1,0 +1,29 @@
+name: Deploy to VPS
+
+# On push to main, SSH to the VPS with a dedicated key. On the VPS that key is
+# restricted (authorized_keys command=) to /home/debian/visu-velo/deploy.sh,
+# which updates the clone and restarts the visu-velo service.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # "Run workflow" button to deploy by hand
+
+concurrency:                # never two deployments at once
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY:  ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/id_deploy "$VPS_USER@$VPS_HOST" deploy
