@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# PC side: send an edited ODS to the VPS, then run the intervals.icu update
+# there so rides added on the VPS meanwhile come back.
+# Usage: velo-push [file.ods]   (default: the current season's file)
+set -euo pipefail
+VPS="${VELO_VPS:-debian@ovh-vps}"
+DIR="${VELO_ODS_DIR:-/home/richard/03COMMON/0000velo}"
+
+if (( $# )); then
+    ods="$1"
+else
+    year=$(date +%y); month=$(date +%-m)
+    if (( month < 11 )); then year=$(printf '%02d' $((10#$year - 1))); fi
+    ods="$DIR/ProgrammeCyclo_${year}-$(printf '%02d' $((10#$year + 1))).ods"
+fi
+name=$(basename "$ods")
+[[ $name == ProgrammeCyclo_??-??.ods ]] || { echo "Not a ProgrammeCyclo_YY-YY.ods: $ods" >&2; exit 1; }
+
+rsync -av "$ods" "$VPS:visu-velo-data/.incoming/"
+ssh "$VPS" "cd visu-velo-data && flock .update.lock mv '.incoming/$name' '$name' \
+    && sudo systemctl start visu-velo-update; \
+    sudo journalctl -u visu-velo-update -n 8 --no-pager -o cat"

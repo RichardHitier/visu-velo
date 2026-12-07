@@ -1,0 +1,12 @@
+[Unit]
+Description=visu-velo: add new intervals.icu rides to the current season ODS
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=debian
+Environment=VISU_VELO_ODS_DIR=/home/debian/visu-velo-data
+# INTERVALS_API_KEY=... and INTERVALS_ATHLETE_ID=..., kept out of git (mode 600)
+EnvironmentFile=/home/debian/.config/visu-velo/intervals.env
+ExecStart=/home/debian/visu-velo/deploy/update.sh

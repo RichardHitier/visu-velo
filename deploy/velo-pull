@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# PC side: copy every ProgrammeCyclo ODS from the VPS (backup + local editing).
+# Local files it replaces are kept in .velo-pull-backup/<date>/.
+set -euo pipefail
+VPS="${VELO_VPS:-debian@ovh-vps}"
+DIR="${VELO_ODS_DIR:-/home/richard/03COMMON/0000velo}"
+
+rsync -av --include='ProgrammeCyclo_*.ods' --exclude='*' \
+    --backup --backup-dir=".velo-pull-backup/$(date +%F_%H%M%S)" \
+    "$VPS:visu-velo-data/" "$DIR/"
