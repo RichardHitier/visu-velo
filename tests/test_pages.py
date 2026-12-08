@@ -67,7 +67,7 @@ def test_rides_page_shows_the_requested_season(tmp_path):
 
 @pytest.mark.parametrize(
     "url",
-    ["/rides.svg", "/rides.svg?season=24-25", "/rides.svg?unit=hours"],
+    ["/rides.svg", "/rides.svg?season=24-25", "/rides.svg?unit=minutes"],
 )
 def test_rides_svg_returns_the_season_summary(tmp_path, url):
     response = client_for(tmp_path, "24-25").get(url)
@@ -76,7 +76,7 @@ def test_rides_svg_returns_the_season_summary(tmp_path, url):
     assert b"<svg" in response.data
 
 
-@pytest.mark.parametrize("unit, other", [("km", "hours"), ("hours", "km")])
+@pytest.mark.parametrize("unit, other", [("km", "minutes"), ("minutes", "km")])
 def test_rides_page_links_to_the_other_unit_same_season(
     tmp_path, unit, other
 ):
@@ -88,8 +88,8 @@ def test_rides_page_links_to_the_other_unit_same_season(
 
 def test_rides_nav_keeps_the_unit(tmp_path):
     client = client_for(tmp_path, "23-24", "24-25", current=False)
-    page = text(client.get("/rides?season=24-25&unit=hours"))
-    assert 'href="/rides?season=23-24&amp;unit=hours">◀ 23-24<' in page
+    page = text(client.get("/rides?season=24-25&unit=minutes"))
+    assert 'href="/rides?season=23-24&amp;unit=minutes">◀ 23-24<' in page
 
 
 # season choice and navigation, on both pages
@@ -136,7 +136,7 @@ def test_weeks_defaults_to_the_current_season_in_km(tmp_path):
     assert f'src="/weeks.svg?season={season}&amp;unit=km"' in page
 
 
-@pytest.mark.parametrize("unit, other", [("km", "hours"), ("hours", "km")])
+@pytest.mark.parametrize("unit, other", [("km", "minutes"), ("minutes", "km")])
 def test_weeks_page_links_to_the_other_unit_same_season(
     tmp_path, unit, other
 ):
@@ -148,12 +148,12 @@ def test_weeks_page_links_to_the_other_unit_same_season(
 
 def test_weeks_nav_keeps_the_unit(tmp_path):
     client = client_for(tmp_path, "23-24", "24-25", "25-26", current=False)
-    page = text(client.get("/weeks?season=24-25&unit=hours"))
-    assert 'href="/weeks?season=23-24&amp;unit=hours">◀ 23-24<' in page
-    assert 'href="/weeks?season=25-26&amp;unit=hours">25-26 ▶<' in page
+    page = text(client.get("/weeks?season=24-25&unit=minutes"))
+    assert 'href="/weeks?season=23-24&amp;unit=minutes">◀ 23-24<' in page
+    assert 'href="/weeks?season=25-26&amp;unit=minutes">25-26 ▶<' in page
 
 
-@pytest.mark.parametrize("unit", ["km", "hours"])
+@pytest.mark.parametrize("unit", ["km", "minutes"])
 def test_weeks_svg_returns_the_season_grid(tmp_path, unit):
     client = client_for(tmp_path, "24-25")
     response = client.get(f"/weeks.svg?season=24-25&unit={unit}")

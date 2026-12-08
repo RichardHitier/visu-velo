@@ -14,9 +14,9 @@ SEASON_WEEKS = 52
 
 UNITS = {
     "km": lambda ride: ride["km"],
-    "hours": lambda ride: ride["temps"].total_seconds() / 3600,
+    "minutes": lambda ride: ride["temps"].total_seconds() / 60,
 }
-UNIT_LABELS = {"km": "km", "hours": "heures"}  # as shown to the user
+UNIT_LABELS = {"km": "km", "minutes": "minutes"}  # as shown to the user
 
 
 def season_first_monday(path):
@@ -32,7 +32,7 @@ def season_first_monday(path):
 
 def weekly_totals(rides, first_monday, unit="km", weeks=SEASON_WEEKS):
     """Return [(monday, total)] for `weeks` weeks from first_monday,
-    oldest first; total is in km or hours (unit 'km' or 'hours'), 0 for
+    oldest first; total is in km or minutes (unit 'km' or 'minutes'), 0 for
     a week without rides. Rides outside these weeks are ignored.
 
     rides are dicts with date, km and temps (see journal.read_rides).

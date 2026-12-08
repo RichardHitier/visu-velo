@@ -14,7 +14,7 @@ from matplotlib.patches import Rectangle
 # 0..KM_SCALE scale shared by every grid (above it, the darkest color)
 WEEK_RAMP = ["#cde2fb", "#6da7ec", "#256abf", "#5b2c8f", "#a3123a"]
 KM_SCALE = 120
-HOURS_SCALE = 6  # hours a week: about KM_SCALE at 20 km/h
+MINUTES_SCALE = 360  # minutes a week: about KM_SCALE at 20 km/h
 EMPTY_WEEK = "#f0efec"
 FUTURE_WEEK = "#fbfbfa"
 FUTURE_EDGE = "#d8d6d0"
@@ -50,7 +50,7 @@ def _until_last(curve, values):
     return curve.where(curve.index <= values.last_valid_index())
 
 
-# What show_resume draws in panels 2 and 3, per unit; hour scales match
+# What show_resume draws in panels 2 and 3, per unit; minute scales match
 # the km ones at about 20 km/h
 RESUME_UNITS = {
     "km": {
@@ -60,13 +60,14 @@ RESUME_UNITS = {
         "label": lambda v: f"{v:g} km", "cumul_label": lambda v: f"{v:g} km",
         "bar_label": lambda v: f"{int(v)}", "bar_fontsize": 15,
     },
-    "hours": {
-        "ride": "hours", "week": "week_hours", "what": "Durée", "short": "h",
-        "ride_max": 6.5, "ride_ref": 2.5, "week_max": 9,
-        "cumul_max": 150, "cumul_refs": [75, 125],
-        "label": lambda v: _hours_label(v), "cumul_label": lambda v: f"{v:g}h",
-        # '2h27' is wider than '45': smaller, so adjacent weeks don't overlap
-        "bar_label": lambda v: _hours_label(v), "bar_fontsize": 11,
+    "minutes": {
+        "ride": "minutes", "week": "week_minutes", "what": "Durée",
+        "short": "min",
+        "ride_max": 390, "ride_ref": 150, "week_max": 540,
+        "cumul_max": 9000, "cumul_refs": [4500, 7500],
+        "label": lambda v: f"{v:.0f} min",
+        "cumul_label": lambda v: f"{v:.0f} min",
+        "bar_label": lambda v: f"{v:.0f}", "bar_fontsize": 15,
     },
 }
 
@@ -74,7 +75,7 @@ RESUME_UNITS = {
 def show_resume(my_df, unit="km"):
     """3 panels of a season (see readers.summarize): elevation per ride,
     distance or time per ride with mean speed, weekly sums with their
-    cumulation; unit 'km' or 'hours' sets panels 2 and 3."""
+    cumulation; unit 'km' or 'minutes' sets panels 2 and 3."""
     scale = RESUME_UNITS[unit]
     km_df = my_df['km']
     ride_df = my_df[scale["ride"]]
@@ -312,24 +313,19 @@ def plot_weekly_grid(weeks_km, columns=13):
     return fig
 
 
-def _hours_label(hours):
-    """4.5 -> '4h30'."""
-    minutes = round(hours * 60)
-    return f"{minutes // 60}h{minutes % 60:02d}"
-
-
 def plot_season_grid(weeks, unit, today, title, columns=13):
     """Draw one square per season week, colored by its total, `columns`
     weeks a row.
 
     weeks is [(monday, total)] oldest first (see season.weekly_totals),
-    total in km or hours (unit 'km' or 'hours'). Weeks after today's are
-    drawn empty, today's week is outlined. title starts the figure title.
+    total in km or minutes (unit 'km' or 'minutes'). Weeks after today's
+    are drawn empty, today's week is outlined. title starts the figure
+    title.
     """
     locale.setlocale(locale.LC_TIME, "fr_FR.utf8")
-    in_hours = unit == "hours"
-    cmap, norm = _week_scale(HOURS_SCALE if in_hours else KM_SCALE)
-    label = _hours_label if in_hours else (lambda km: f"{km:.0f}")
+    in_minutes = unit == "minutes"
+    cmap, norm = _week_scale(MINUTES_SCALE if in_minutes else KM_SCALE)
+    short = "min" if in_minutes else "km"
     rows = math.ceil(len(weeks) / columns)
     this_monday = today - timedelta(days=today.weekday())
 
@@ -352,7 +348,7 @@ def plot_season_grid(weeks, unit, today, title, columns=13):
         ax.text(col + 0.5, y + 0.78, f"{monday:%d/%m}", ha="center",
                 va="center", color=ink, fontsize=8, alpha=0.8)
         if not future:
-            ax.text(col + 0.5, y + 0.42, label(total), ha="center",
+            ax.text(col + 0.5, y + 0.42, f"{total:.0f}", ha="center",
                     va="center", color=ink, fontsize=15, weight="bold")
 
     ax.set_xlim(0, columns)
@@ -367,20 +363,19 @@ def plot_season_grid(weeks, unit, today, title, columns=13):
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    total = label(sum(t for _, t in weeks))
+    total = sum(t for _, t in weeks)
     first = weeks[0][0]
     last = weeks[-1][0] + timedelta(days=6)
     ax.set_title(
-        f"{title} : {total}{'' if in_hours else ' km'}"
+        f"{title} : {total:.0f} {short}"
         f"  ({first:%d %b %Y} → {last:%d %b %Y})",
         fontsize=14, color=DARK_INK, pad=12,
     )
     bar = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), ax=ax,
-                       label=f"{'heures' if in_hours else 'km'} / semaine",
+                       label=f"{'minutes' if in_minutes else 'km'} / semaine",
                        shrink=0.8, pad=0.02)
-    if in_hours:
-        bar.set_ticks(range(HOURS_SCALE + 1),
-                      labels=[f"{h}h" for h in range(HOURS_SCALE + 1)])
+    if in_minutes:
+        bar.set_ticks(range(0, MINUTES_SCALE + 1, 60))
     fig.tight_layout()
     return fig
 

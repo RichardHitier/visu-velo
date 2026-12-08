@@ -80,7 +80,7 @@ Sur le VPS, la mise à jour de la nuit (`deploy/update.sh`) télécharge les 60 
 | http://127.0.0.1:8000/weeks    | les 52 semaines de la saison             |
 | http://127.0.0.1:8000/routes   | les parcours OpenRunner, ou les sorties intervals.icu (`?source=intervals`) |
 
-`?unit=hours` affiche les durées au lieu des km, `?season=25-26` une autre saison ; les liens ◀ ▶ et « voir en … » de chaque page font la même chose.
+`?unit=minutes` affiche les durées (en minutes) au lieu des km, `?season=25-26` une autre saison ; les liens ◀ ▶ et « voir en … » de chaque page font la même chose.
 Les ODS sont lus dans `/home/richard/03COMMON/0000velo`, sauf si `VISU_VELO_ODS_DIR` indique un autre dossier.
 
 ## 4. Km des 52 dernières semaines

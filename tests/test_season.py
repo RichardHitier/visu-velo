@@ -46,10 +46,10 @@ def test_weekly_totals_in_km():
     assert sum(total for _, total in weeks) == 86
 
 
-def test_weekly_totals_in_hours():
-    weeks = weekly_totals(RIDES, date(2026, 11, 2), unit="hours")
-    assert weeks[0] == (date(2026, 11, 2), 1.8)
-    assert weeks[1] == (date(2026, 11, 9), 2.5)
+def test_weekly_totals_in_minutes():
+    weeks = weekly_totals(RIDES, date(2026, 11, 2), unit="minutes")
+    assert weeks[0] == (date(2026, 11, 2), 108)
+    assert weeks[1] == (date(2026, 11, 9), 150)
 
 
 def test_plot_season_grid_outlines_today_and_leaves_future_empty():
@@ -60,9 +60,9 @@ def test_plot_season_grid_outlines_today_and_leaves_future_empty():
 
     from velo_tools.graphers import DARK_INK, FUTURE_WEEK, plot_season_grid
 
-    weeks = weekly_totals(RIDES, date(2026, 11, 2), unit="hours")
+    weeks = weekly_totals(RIDES, date(2026, 11, 2), unit="minutes")
     fig = plot_season_grid(
-        weeks, "hours", today=date(2026, 11, 12), title="Saison 26-27"
+        weeks, "minutes", today=date(2026, 11, 12), title="Saison 26-27"
     )
     ax = fig.axes[0]
     squares = [p for p in ax.patches if isinstance(p, Rectangle)]
@@ -71,8 +71,8 @@ def test_plot_season_grid_outlines_today_and_leaves_future_empty():
     future = matplotlib.colors.to_rgba(FUTURE_WEEK)
     assert [s.get_facecolor() == future for s in squares].count(True) == 50
     texts = [t.get_text() for t in ax.texts]
-    assert {"1h48", "2h30"} <= set(texts)
-    assert "Saison 26-27 : 4h18" in ax.get_title()
+    assert {"108", "150"} <= set(texts)
+    assert "Saison 26-27 : 258 min" in ax.get_title()
 
 
 @pytest.mark.parametrize(

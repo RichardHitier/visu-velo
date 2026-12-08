@@ -35,22 +35,20 @@ def test_curves_stop_at_the_last_ride():
         assert x[~np.isnan(y)].max() == last_ride
 
 
-def test_summarize_adds_ride_and_week_hours():
+def test_summarize_adds_ride_and_week_minutes():
     df = summarize(ods_to_df(FIXTURE))
     first = df["km"].first_valid_index()
-    assert df.loc[first, "hours"] == pytest.approx(1.3)  # 01:18:00
-    assert df["week_hours"].sum() == pytest.approx(df["hours"].sum())
+    assert df.loc[first, "minutes"] == pytest.approx(78)  # 01:18:00
+    assert df["week_minutes"].sum() == pytest.approx(df["minutes"].sum())
     assert df["week_sum"].sum() == pytest.approx(df["km"].sum())
 
 
-def test_show_resume_in_hours_shows_times():
-    fig = show_resume(summarize(ods_to_df(FIXTURE)), unit="hours")
+def test_show_resume_in_minutes_shows_times():
+    fig = show_resume(summarize(ods_to_df(FIXTURE)), unit="minutes")
     texts = [t.get_text() for ax in fig.axes for t in ax.texts]
     titles = [ax.get_title() for ax in fig.axes]
     assert "Durée et Vitesse / sortie" in titles
-    assert "Somme durée / semaine (h)" in titles
-    assert {"2h30", "75h", "125h"} <= set(texts)
-    bar_labels = [
-        t.get_text() for t in fig.axes[2].texts if "h" in t.get_text()
-    ]
-    assert "1h18" in bar_labels  # first week: one ride of 01:18:00
+    assert "Somme durée / semaine (min)" in titles
+    assert {"150 min", "4500 min", "7500 min"} <= set(texts)
+    bar_labels = [t.get_text() for t in fig.axes[2].texts]
+    assert "78" in bar_labels  # first week: one ride of 01:18:00
