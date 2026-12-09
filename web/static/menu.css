@@ -55,3 +55,15 @@ footer.version {
     font-size: 1rem;
     color: #888;
 }
+
+/* Home icon, first in the menu */
+nav.menu a.home {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+}
+
+nav.menu a.home svg {
+    width: 2rem;
+    height: 1.5rem;
+}

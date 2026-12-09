@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>visu-velo : saison {{ season }}</title>
+    <style>
+        body { margin: 0; font-family: system-ui, sans-serif; color: #333; }
+        main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+        img.cyclist { display: block; width: 100%; height: auto;
+                      border-radius: 6px; }
+        .cards { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+        .card { flex: 1 1 16rem; padding: 1rem; border-radius: 6px;
+                background: #f6f3ea; }
+        .card h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+        .figures { display: flex; gap: 1.5rem; }
+        .figures strong { display: block; font-size: 2rem; color: #1f3a5f; }
+        .before { margin: 0.75rem 0 0; color: #777; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
+</head>
+<body>
+    {% include "_menu.html" %}
+    <main>
+        <img class="cyclist" src="{{ url_for('static', filename='cyclist.jpg') }}"
+             alt="Un cycliste sur une route de campagne, face aux collines">
+        {% if summary %}
+        <div class="cards">
+            <section class="card">
+                <h2>Saison {{ season }}</h2>
+                <div class="figures">
+                    <p><strong>{{ "%.0f"|format(summary.season.km) }}</strong> km</p>
+                    <p><strong>{{ "%.0f"|format(summary.season.minutes) }}</strong> min</p>
+                    <p><strong>{{ summary.season.rides }}</strong> sorties</p>
+                </div>
+                <a href="{{ url_for('rides') }}">voir les sorties</a>
+            </section>
+            <section class="card">
+                <h2>Cette semaine</h2>
+                <div class="figures">
+                    <p><strong>{{ "%.0f"|format(summary.week.km) }}</strong> km</p>
+                    <p><strong>{{ "%.0f"|format(summary.week.minutes) }}</strong> min</p>
+                </div>
+                <p class="before">Semaine dernière :
+                    {{ "%.0f"|format(summary.last_week.km) }} km,
+                    {{ "%.0f"|format(summary.last_week.minutes) }} min</p>
+                <a href="{{ url_for('weeks') }}">voir les semaines</a>
+            </section>
+        </div>
+        {% else %}
+        <p>Pas encore de fichier pour la saison {{ season }}.</p>
+        {% endif %}
+    </main>
+    {% include "_footer.html" %}
+</body>
+</html>

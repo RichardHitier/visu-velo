@@ -4,7 +4,11 @@ from pathlib import Path
 import pytest
 
 from velo_tools.journal import adjacent_season, season_file
-from velo_tools.season import season_first_monday, weekly_totals
+from velo_tools.season import (
+    home_summary,
+    season_first_monday,
+    weekly_totals,
+)
 
 
 @pytest.mark.parametrize(
@@ -50,6 +54,19 @@ def test_weekly_totals_in_minutes():
     weeks = weekly_totals(RIDES, date(2026, 11, 2), unit="minutes")
     assert weeks[0] == (date(2026, 11, 2), 108)
     assert weeks[1] == (date(2026, 11, 9), 150)
+
+
+def test_home_summary_totals_the_season_and_the_two_last_weeks():
+    summary = home_summary(RIDES, today=date(2026, 11, 12))  # a Thursday
+    assert summary["season"] == {"km": 225, "minutes": 678, "rides": 5}
+    assert summary["week"] == {"km": 50, "minutes": 150}  # from Mon 9
+    assert summary["last_week"] == {"km": 36, "minutes": 108}
+
+
+def test_home_summary_of_an_empty_week():
+    summary = home_summary(RIDES, today=date(2026, 12, 1))
+    assert summary["week"] == {"km": 0, "minutes": 0}
+    assert summary["last_week"] == {"km": 0, "minutes": 0}
 
 
 def test_plot_season_grid_outlines_today_and_leaves_future_empty():

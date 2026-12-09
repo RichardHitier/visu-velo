@@ -3,6 +3,18 @@
 {% set here = back if request.endpoint == "update"
               else request.full_path.rstrip("?") %}
 <nav class="menu">
+    <a class="home" href="{{ url_for('home') }}" aria-label="Accueil"
+       {% if request.endpoint == "home" %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 32 24" aria-hidden="true" fill="none"
+             stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7" cy="17" r="5"/>
+            <circle cx="25" cy="17" r="5"/>
+            <path d="M7 17 L15 17 L21 10 L25 17 M15 17 L12.5 9 M11 9 H14 M20 8 H23"/>
+            <circle cx="22" cy="3.5" r="2" fill="currentColor" stroke="none"/>
+            <path d="M12.5 8 L19 5 L21.5 8.5 M12.5 8 L16 12 L15 17"/>
+        </svg>
+    </a>
     {% for endpoint, label in [("rides", "Sorties"),
                                ("weeks", "Semaines"),
                                ("routes", "Parcours")] %}

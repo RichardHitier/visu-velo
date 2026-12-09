@@ -35,6 +35,7 @@ from velo_tools.readers import ods_to_df, summarize  # noqa: E402
 from velo_tools.season import (  # noqa: E402
     UNIT_LABELS,
     UNITS,
+    home_summary,
     season_first_monday,
     weekly_totals,
 )
@@ -294,7 +295,15 @@ def create_app():
 
     @app.route("/")
     def home():
-        time = datetime.datetime.now()
-        return f"Hello user at {time}"
+        """Home page: the cyclist picture and the current season's figures
+        (None when its ODS does not exist yet)."""
+        today = datetime.date.today()
+        path = current_season_file(app.config["ODS_DIR"], today)
+        summary = None
+        if path.exists():
+            summary = home_summary(read_rides(load(str(path))), today)
+        return render_template(
+            "home.html", season=_season_name(path), summary=summary
+        )
 
     return app

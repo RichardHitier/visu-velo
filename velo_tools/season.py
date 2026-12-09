@@ -45,3 +45,26 @@ def weekly_totals(rides, first_monday, unit="km", weeks=SEASON_WEEKS):
         if monday in totals:
             totals[monday] += value(ride)
     return list(totals.items())
+
+
+def home_summary(rides, today):
+    """Figures of the home page: season totals (km, minutes, rides),
+    and km and minutes of today's week and of the week before.
+
+    rides are dicts with date, km and temps (see journal.read_rides).
+    """
+    monday = today - timedelta(days=today.weekday())
+    weeks = {"week": monday, "last_week": monday - timedelta(weeks=1)}
+    summary = {"season": {"km": 0, "minutes": 0, "rides": len(rides)}}
+    summary |= {key: {"km": 0, "minutes": 0} for key in weeks}
+    for ride in rides:
+        km = UNITS["km"](ride)
+        minutes = UNITS["minutes"](ride)
+        summary["season"]["km"] += km
+        summary["season"]["minutes"] += minutes
+        ride_monday = ride["date"] - timedelta(days=ride["date"].weekday())
+        for key, start in weeks.items():
+            if ride_monday == start:
+                summary[key]["km"] += km
+                summary[key]["minutes"] += minutes
+    return summary

@@ -305,3 +305,29 @@ def test_every_page_shows_the_version_in_its_footer(tmp_path, url):
 def test_update_page_shows_the_version(tmp_path):
     page = text(update_client(tmp_path, "true").post("/update"))
     assert '<footer class="version">visu-velo ' in page
+
+
+# home
+
+
+def test_home_shows_the_picture_and_the_season_figures(tmp_path):
+    page = text(client_for(tmp_path).get("/"))
+    season = current(tmp_path)
+    assert 'src="/static/cyclist.jpg"' in page
+    assert f"<h2>Saison {season}</h2>" in page
+    assert "<h2>Cette semaine</h2>" in page
+    assert "Semaine dernière" in page
+
+
+def test_home_without_season_file_says_so(tmp_path):
+    page = text(client_for(tmp_path, current=False).get("/"))
+    season = current(tmp_path)
+    assert f"Pas encore de fichier pour la saison {season}." in page
+    assert "Cette semaine" not in page
+
+
+@pytest.mark.parametrize("url", ["/", "/rides", "/weeks", "/routes"])
+def test_every_page_has_the_home_icon(tmp_path, url):
+    page = text(client_for(tmp_path).get(url))
+    assert '<a class="home" href="/" aria-label="Accueil"' in page
+    assert page.count('aria-current="page"') == 1
