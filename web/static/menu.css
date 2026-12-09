@@ -50,8 +50,8 @@ nav.menu form.update button:disabled {
 /* Site-wide footer (_footer.html): the version */
 footer.version {
     padding: 0.25rem 1rem;
-    text-align: right;
+    text-align: center;
     font-family: system-ui, sans-serif;
-    font-size: 0.75rem;
+    font-size: 1rem;
     color: #888;
 }
