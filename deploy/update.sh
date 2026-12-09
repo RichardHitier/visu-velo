@@ -4,12 +4,18 @@
 # Run nightly by visu-velo-update.timer, by velo-push after an upload,
 # by the web app's « Update from intervals.icu » button (POST /update),
 # or by hand: deploy/update.sh
-# Needs INTERVALS_API_KEY and INTERVALS_ATHLETE_ID (see visu-velo-update.service).
+# Needs INTERVALS_API_KEY and INTERVALS_ATHLETE_ID: from ~/.config/visu-velo/intervals.env
+# (the VPS) or from the environment (the PC).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 DATA_DIR="${VISU_VELO_ODS_DIR:-/home/debian/visu-velo-data}"
 PYTHON="${PYTHON:-.venv/bin/python}"   # set by the web app to its own Python
+
+# intervals.icu keys: loaded here, so the timer, velo-push and the web
+# button all get them (absent on the PC: keys come from the shell)
+ENV_FILE="${VISU_VELO_ENV_FILE:-${HOME:-}/.config/visu-velo/intervals.env}"
+if [[ -f $ENV_FILE ]]; then set -a; . "$ENV_FILE"; set +a; fi
 
 # Tracks of the last 60 days (the whole history: once by hand, with --oldest).
 # A failed ride is asked for again next time; it must not block the ODS update.

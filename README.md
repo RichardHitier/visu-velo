@@ -72,7 +72,7 @@ Sur le VPS, la mise à jour de la nuit (`deploy/update.sh`) télécharge les 60 
 ## Site web en local
 
     workon visu-velo
-    gunicorn --reload --timeout 120 visu_velo_web:app   # Ctrl+C pour arrêter
+    gunicorn --reload visu_velo_web:app   # Ctrl+C pour arrêter
 
 | Page                           | Contenu                                  |
 |--------------------------------|------------------------------------------|
@@ -83,7 +83,7 @@ Sur le VPS, la mise à jour de la nuit (`deploy/update.sh`) télécharge les 60 
 `?unit=minutes` affiche les durées (en minutes) au lieu des km, `?season=25-26` une autre saison ; les liens ◀ ▶ et « voir en … » de chaque page font la même chose.
 Les ODS sont lus dans `/home/richard/03COMMON/0000velo`, sauf si `VISU_VELO_ODS_DIR` indique un autre dossier.
 
-Le bouton « Update from intervals.icu », à droite du menu, lance tout de suite la mise à jour de la nuit (`deploy/update.sh` : traces des 60 derniers jours, puis nouvelles sorties dans l'ODS de la saison). La page suivante montre ce que le script a affiché, avec un lien « Retour » vers la page de départ, dont les graphes sont alors à jour. C'est le même script en local et sur le VPS : en local, il écrit donc dans les ODS de `/home/richard/03COMMON/0000velo` et a besoin de `INTERVALS_API_KEY` et `INTERVALS_ATHLETE_ID` dans l'environnement de gunicorn. `--timeout 120` laisse le temps à une mise à jour longue (la première, sans traces en local).
+Le bouton « Update from intervals.icu », à droite du menu, lance tout de suite la mise à jour de la nuit (`deploy/update.sh` : traces des 60 derniers jours, puis nouvelles sorties dans l'ODS de la saison). La page suivante montre ce que le script a affiché, avec un lien « Retour » vers la page de départ, dont les graphes sont alors à jour. C'est le même script en local et sur le VPS : en local, il écrit donc dans les ODS de `/home/richard/03COMMON/0000velo`. Le script charge lui-même les clés depuis `~/.config/visu-velo/intervals.env` (sur le VPS) ; sans ce fichier (sur le PC), il prend `INTERVALS_API_KEY` et `INTERVALS_ATHLETE_ID` dans l'environnement de gunicorn. `gunicorn.conf.py` (lu automatiquement depuis le dépôt) porte le délai à 120 s, pour une mise à jour longue.
 
 ## 4. Km des 52 dernières semaines
 
