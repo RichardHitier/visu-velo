@@ -1,4 +1,7 @@
-{# Site-wide menu; the current page's link is marked aria-current #}
+{# Site-wide menu; the current page's link is marked aria-current. On the
+   right, the intervals.icu update button: after the update, back to here #}
+{% set here = back if request.endpoint == "update"
+              else request.full_path.rstrip("?") %}
 <nav class="menu">
     {% for endpoint, label in [("rides", "Sorties"),
                                ("weeks", "Semaines"),
@@ -6,4 +9,9 @@
     <a href="{{ url_for(endpoint) }}"
        {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
+    <form class="update" method="post" action="{{ url_for('update') }}"
+          onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Mise à jour…';">
+        <input type="hidden" name="next" value="{{ here }}">
+        <button type="submit">Update from intervals.icu</button>
+    </form>
 </nav>

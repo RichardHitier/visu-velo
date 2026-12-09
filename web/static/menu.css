@@ -22,3 +22,36 @@ nav.menu a[aria-current="page"] {
     font-weight: bold;
     box-shadow: inset 0 -3px 0 #f2b134;
 }
+
+/* intervals.icu update button, on the right of the menu */
+nav.menu form.update {
+    margin: 0 0 0 auto;
+    display: flex;
+}
+
+nav.menu form.update button {
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: none;
+    color: #dce6f2;
+    font: inherit;
+    cursor: pointer;
+}
+
+nav.menu form.update button:hover {
+    background: #2d5080;
+}
+
+nav.menu form.update button:disabled {
+    cursor: wait;
+    color: #f2b134;
+}
+
+/* Site-wide footer (_footer.html): the version */
+footer.version {
+    padding: 0.25rem 1rem;
+    text-align: right;
+    font-family: system-ui, sans-serif;
+    font-size: 0.75rem;
+    color: #888;
+}

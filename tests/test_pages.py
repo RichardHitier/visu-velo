@@ -1,5 +1,6 @@
 import os
 import shutil
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -219,3 +220,88 @@ def test_svg_is_redrawn_when_the_ods_changes(tmp_path, url):
     assert len(before) == len(after) == 1
     assert before != after
     assert str(mtime) in after.pop()
+
+
+# update button
+
+
+def update_client(ods_dir, script):
+    """Test client whose update command is a bash script with this body."""
+    command = Path(ods_dir) / "fake_update.sh"
+    command.write_text(f"#!/usr/bin/env bash\n{script}\n")
+    command.chmod(0o755)
+    shutil.copy(FIXTURE, current_season_file(ods_dir))
+    app = create_app()
+    app.config["ODS_DIR"] = ods_dir
+    app.config["CACHE_DIR"] = Path(ods_dir) / "cache"
+    app.config["UPDATE_COMMAND"] = [str(command)]
+    return app.test_client()
+
+
+@pytest.mark.parametrize("url", ["/rides", "/weeks", "/routes"])
+def test_every_page_has_the_update_button_back_to_itself(tmp_path, url):
+    page = text(client_for(tmp_path).get(f"{url}?unit=km"))
+    assert '<form class="update" method="post" action="/update"' in page
+    assert f'name="next" value="{url}?unit=km"' in page
+    assert "Update from intervals.icu</button>" in page
+
+
+def test_update_runs_the_command_with_this_python_and_ods_dir(tmp_path):
+    client = update_client(
+        tmp_path, 'echo "python=$PYTHON"; echo "ods=$VISU_VELO_ODS_DIR"'
+    )
+    page = text(client.post("/update", data={"next": "/weeks?unit=km"}))
+    assert "Mise à jour terminée." in page
+    assert f"python={sys.executable}" in page
+    assert f"ods={tmp_path}" in page
+    assert '<a href="/weeks?unit=km">Retour</a>' in page
+    assert 'name="next" value="/weeks?unit=km"' in page  # menu on this page
+
+
+def test_update_shows_a_failure_and_its_output(tmp_path):
+    client = update_client(
+        tmp_path, 'echo "No new ride." ; echo oops >&2 ; exit 1'
+    )
+    page = text(client.post("/update", data={"next": "/rides"}))
+    assert "La mise à jour a échoué." in page
+    assert "No new ride." in page
+    assert "oops" in page
+
+
+def test_update_stops_a_command_that_takes_too_long(tmp_path):
+    from web import run_update
+
+    command = tmp_path / "slow.sh"
+    command.write_text("#!/usr/bin/env bash\necho started\nsleep 5\n")
+    command.chmod(0o755)
+    ok, output = run_update([str(command)], tmp_path, timeout=0.5)
+    assert not ok
+    assert "Stopped after 0.5 s." in output
+
+
+@pytest.mark.parametrize(
+    "next_url", ["//evil.example", "http://evil.example/", "/\\evil", "weeks"]
+)
+def test_update_links_back_only_to_this_site(tmp_path, next_url):
+    client = update_client(tmp_path, "true")
+    page = text(client.post("/update", data={"next": next_url}))
+    assert '<a href="/">Retour</a>' in page
+
+
+def test_update_is_post_only(tmp_path):
+    assert client_for(tmp_path).get("/update").status_code == 405
+
+
+# footer
+
+
+@pytest.mark.parametrize("url", ["/rides", "/weeks", "/routes"])
+def test_every_page_shows_the_version_in_its_footer(tmp_path, url):
+    page = text(client_for(tmp_path).get(url))
+    version = (Path(__file__).parent.parent / "VERSION").read_text().strip()
+    assert f'<footer class="version">visu-velo {version}</footer>' in page
+
+
+def test_update_page_shows_the_version(tmp_path):
+    page = text(update_client(tmp_path, "true").post("/update"))
+    assert '<footer class="version">visu-velo ' in page

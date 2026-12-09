@@ -2,16 +2,18 @@
 # Add the new intervals.icu rides to the current season's ODS on the VPS,
 # and their GPS tracks to data/intervals/ for the /routes map.
 # Run nightly by visu-velo-update.timer, by velo-push after an upload,
+# by the web app's « Update from intervals.icu » button (POST /update),
 # or by hand: deploy/update.sh
 # Needs INTERVALS_API_KEY and INTERVALS_ATHLETE_ID (see visu-velo-update.service).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 DATA_DIR="${VISU_VELO_ODS_DIR:-/home/debian/visu-velo-data}"
+PYTHON="${PYTHON:-.venv/bin/python}"   # set by the web app to its own Python
 
 # Tracks of the last 60 days (the whole history: once by hand, with --oldest).
 # A failed ride is asked for again next time; it must not block the ODS update.
-.venv/bin/python download_intervals_tracks.py \
+"$PYTHON" download_intervals_tracks.py \
     || echo "Some tracks failed, retried next run" >&2
 
 # Season YY-YY runs from Nov 1 to Oct 31
@@ -25,5 +27,5 @@ ods="$DATA_DIR/ProgrammeCyclo_${year}-$(printf '%02d' $((10#$year + 1))).ods"
 exec 9>"$DATA_DIR/.update.lock"
 flock 9
 tmp="$ods.tmp.ods"
-.venv/bin/python download_intervals.py "$ods" --output "$tmp"
+"$PYTHON" download_intervals.py "$ods" --output "$tmp"
 mv "$tmp" "$ods"

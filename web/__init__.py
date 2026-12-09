@@ -1,6 +1,8 @@
 import datetime
 import io
 import os
+import subprocess
+import sys
 import tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -49,6 +51,13 @@ ODS_DIR = os.environ.get(
     "VISU_VELO_ODS_DIR", "/home/richard/03COMMON/0000velo"
 )
 CACHE_DIR = os.environ.get("VISU_VELO_CACHE_DIR", "/tmp/visu-velo-cache")
+# The same update as the nightly timer and velo-push (tracks + season ODS)
+UPDATE_COMMAND = [
+    str(Path(__file__).resolve().parent.parent / "deploy" / "update.sh")
+]
+UPDATE_TIMEOUT_S = 100  # below gunicorn's --timeout 120
+# Version shown in the footer; bumped before each commit
+VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
 
 
 @lru_cache
@@ -143,12 +152,62 @@ def _cached_svg(cache_dir, name, stamp, make_fig):
     return Response(path.read_text(), mimetype="image/svg+xml")
 
 
+def _local_path(url):
+    """url if it is a path of this site ('/weeks?unit=km'), else '/': the
+    update page must not link to another site."""
+    if url.startswith("/") and not url.startswith(("//", "/\\")):
+        return url
+    return "/"
+
+
+def run_update(command, ods_dir, timeout=UPDATE_TIMEOUT_S):
+    """Run the update command with this Python and ods_dir; return
+    (ok, output), output being stdout and stderr together."""
+    env = {
+        **os.environ,
+        "PYTHON": sys.executable,
+        "VISU_VELO_ODS_DIR": str(ods_dir),
+    }
+    try:
+        result = subprocess.run(
+            command,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as error:
+        output = error.output or ""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        return False, f"{output}\nStopped after {timeout} s."
+    return result.returncode == 0, result.stdout
+
+
 def create_app():
     app = Flask(__name__)
     app.config.setdefault("OPENRUNNER_DIR", OPENRUNNER_DIR)
     app.config.setdefault("INTERVALS_DIR", INTERVALS_DIR)
     app.config.setdefault("ODS_DIR", ODS_DIR)
     app.config.setdefault("CACHE_DIR", CACHE_DIR)
+    app.config.setdefault("UPDATE_COMMAND", UPDATE_COMMAND)
+    app.config.setdefault("VERSION", VERSION_FILE.read_text().strip())
+
+    @app.context_processor
+    def version():
+        """{{ version }} in every template, for the footer."""
+        return {"version": app.config["VERSION"]}
+
+    @app.post("/update")
+    def update():
+        """Run the intervals.icu update now (menu button), then show its
+        output with a link back to the page the button was on."""
+        ok, output = run_update(
+            app.config["UPDATE_COMMAND"], app.config["ODS_DIR"]
+        )
+        back = _local_path(request.form.get("next", "/"))
+        return render_template("update.html", ok=ok, output=output, back=back)
 
     @app.route("/routes")
     def routes():

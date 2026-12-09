@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mise à jour depuis intervals.icu</title>
+    <style>
+        body { margin: 0; font-family: sans-serif; }
+        main { padding: 0.5rem 1rem; }
+        h1 { font-size: 1.3rem; }
+        .ok { color: #1a7f37; }
+        .failed { color: #b42318; }
+        pre { background: #f6f6f4; padding: 0.75rem; overflow-x: auto; }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
+</head>
+<body>
+    {% include "_menu.html" %}
+    <main>
+        <h1>Mise à jour depuis intervals.icu</h1>
+        {% if ok %}
+        <p class="ok">Mise à jour terminée.</p>
+        {% else %}
+        <p class="failed">La mise à jour a échoué.</p>
+        {% endif %}
+        <pre>{{ output }}</pre>
+        <p><a href="{{ back }}">Retour</a></p>
+    </main>
+    {% include "_footer.html" %}
+</body>
+</html>
