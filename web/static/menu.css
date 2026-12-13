@@ -47,6 +47,43 @@ nav.menu form.update button:disabled {
     color: #f2b134;
 }
 
+nav.menu form.update .icon {
+    display: none;
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+/* Phone: the button shrinks to its icon, which turns while updating,
+   and the links get closer, so the menu fits on one line */
+@media (max-width: 600px) {
+    nav.menu {
+        padding: 0 0.25rem;
+        gap: 0;
+    }
+
+    nav.menu a {
+        padding: 0.5rem 0.6rem;
+    }
+
+    nav.menu form.update .label {
+        display: none;
+    }
+
+    nav.menu form.update .icon {
+        display: inline-block;
+    }
+
+    nav.menu form.update button:disabled .icon {
+        animation: menu-spin 1s linear infinite;
+    }
+}
+
+@keyframes menu-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 /* Site-wide footer (_footer.html): the version */
 footer.version {
     padding: 0.25rem 1rem;

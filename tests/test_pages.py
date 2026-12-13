@@ -243,7 +243,9 @@ def test_every_page_has_the_update_button_back_to_itself(tmp_path, url):
     page = text(client_for(tmp_path).get(f"{url}?unit=km"))
     assert '<form class="update" method="post" action="/update"' in page
     assert f'name="next" value="{url}?unit=km"' in page
-    assert "Update from intervals.icu</button>" in page
+    # Text on a computer, icon only on a phone (menu.css)
+    assert '<span class="icon" aria-hidden="true">↻</span>' in page
+    assert '<span class="label">Update from intervals.icu</span></button>' in page
 
 
 def test_update_runs_the_command_with_this_python_and_ods_dir(tmp_path):

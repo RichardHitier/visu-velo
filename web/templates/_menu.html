@@ -22,8 +22,9 @@
        {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
     <form class="update" method="post" action="{{ url_for('update') }}"
-          onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Mise à jour…';">
+          onsubmit="const b = this.querySelector('button'); b.disabled = true; b.querySelector('.label').textContent = 'Mise à jour…';">
         <input type="hidden" name="next" value="{{ here }}">
-        <button type="submit">Update from intervals.icu</button>
+        {# On a phone, only the icon: the text would push the page wider than the screen #}
+        <button type="submit" title="Update from intervals.icu"><span class="icon" aria-hidden="true">↻</span><span class="label">Update from intervals.icu</span></button>
     </form>
 </nav>
