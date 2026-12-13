@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from velo_tools.activities import save_activities
 from velo_tools.journal import current_season_file, season_file
 from web import create_app
 
@@ -38,6 +39,7 @@ def client_for(ods_dir, *seasons, current=True):
     app = create_app()
     app.config["ODS_DIR"] = ods_dir
     app.config["CACHE_DIR"] = Path(ods_dir) / "cache"
+    app.config["INTERVALS_DIR"] = Path(ods_dir) / "intervals"
     return app.test_client()
 
 
@@ -312,20 +314,45 @@ def test_update_page_shows_the_version(tmp_path):
 # home
 
 
-def test_home_shows_the_picture_and_the_season_figures(tmp_path):
-    page = text(client_for(tmp_path).get("/"))
-    season = current(tmp_path)
+def home_client(tmp_path, rows, today=date(2026, 12, 13)):
+    client = client_for(tmp_path)
+    save_activities(tmp_path / "intervals" / "activities.json", rows)
+    client.application.config["TODAY"] = today
+    return client
+
+
+def row(day, sport="velo"):
+    return {"id": f"i{day}", "date": day, "sport": sport, "name": "x",
+            "seconds": 3600, "km": 20.0, "load": 50, "fatigue": None,
+            "fitness": None}  # fmt: skip
+
+
+def test_home_shows_the_picture_choices_and_the_season_activities(tmp_path):
+    rows = [
+        row("2026-10-31"),  # previous season: left out
+        row("2026-11-08"),
+        row("2026-12-08", "nage"),
+        row("2026-12-14"),  # after today: left out
+    ]
+    page = text(home_client(tmp_path, rows).get("/"))
     assert 'src="/static/cyclist.jpg"' in page
-    assert f"<h2>Saison {season}</h2>" in page
-    assert "<h2>Cette semaine</h2>" in page
-    assert "Semaine dernière" in page
+    for sport in ("velo", "nage", "rando"):
+        assert f'data-sport="{sport}"' in page
+    for period in ("semaine", "mois", "saison"):
+        assert f'data-period="{period}"' in page
+    assert '"date": "2026-11-08"' in page
+    assert '"date": "2026-12-08"' in page
+    assert "2026-10-31" not in page
+    assert "2026-12-14" not in page
+    assert '"start": "2026-12-07"' in page  # this week's Monday
+    assert "du lundi 7 au dimanche 13 d\\u00e9cembre" in page  # tojson escapes
+    assert 'src="/static/home.js"' in page
 
 
-def test_home_without_season_file_says_so(tmp_path):
-    page = text(client_for(tmp_path, current=False).get("/"))
-    season = current(tmp_path)
-    assert f"Pas encore de fichier pour la saison {season}." in page
-    assert "Cette semaine" not in page
+def test_home_before_the_first_download_says_so(tmp_path):
+    page = text(client_for(tmp_path).get("/"))
+    assert "Pas encore d'activités : touche ↻" in page
+    assert "data-sport" not in page
 
 
 @pytest.mark.parametrize("url", ["/", "/rides", "/weeks", "/routes"])

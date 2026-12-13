@@ -22,6 +22,10 @@ if [[ -f $ENV_FILE ]]; then set -a; . "$ENV_FILE"; set +a; fi
 "$PYTHON" download_intervals_tracks.py \
     || echo "Some tracks failed, retried next run" >&2
 
+# Every ride, swim and walk of the season, for the home page
+"$PYTHON" download_intervals_activities.py \
+    || echo "Activities not updated, retried next run" >&2
+
 # Season YY-YY runs from Nov 1 to Oct 31
 year=$(date +%y); month=$(date +%-m)
 if (( month < 11 )); then year=$(printf '%02d' $((10#$year - 1))); fi

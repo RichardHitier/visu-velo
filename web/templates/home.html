@@ -3,19 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>visu-velo : saison {{ season }}</title>
+    <title>visu-velo</title>
     <style>
         body { margin: 0; font-family: system-ui, sans-serif; color: #333; }
         main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
         img.cyclist { display: block; width: 100%; height: auto;
                       border-radius: 6px; }
-        .cards { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
-        .card { flex: 1 1 16rem; padding: 1rem; border-radius: 6px;
-                background: #f6f3ea; }
-        .card h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
-        .figures { display: flex; gap: 1.5rem; }
-        .figures strong { display: block; font-size: 2rem; color: #1f3a5f; }
-        .before { margin: 0.75rem 0 0; color: #777; }
+        .choice { display: flex; gap: 0.5rem; margin: 1rem 0 0; }
+        .choice + .choice { margin-top: 0.5rem; }
+        .choice button { flex: 1; display: flex; align-items: center;
+                         justify-content: center; gap: 0.4rem;
+                         padding: 0.6rem 0.3rem; border: 2px solid #1f3a5f;
+                         border-radius: 6px; background: #fff; color: #1f3a5f;
+                         font: inherit; font-size: 1rem; cursor: pointer; }
+        .choice button svg { width: 1.6rem; height: 1.3rem; }
+        .choice button.on { background: #1f3a5f; color: #fff; }
+        .choice.periods button { border-color: #c9b98f; color: #7a6630;
+                                 padding: 0.45rem 0.3rem; }
+        .choice.periods button.on { background: #f2b134; border-color: #f2b134;
+                                    color: #2b2b2b; font-weight: bold; }
+        .tiles { display: flex; gap: 0.6rem; margin: 1rem 0; }
+        .tile { flex: 1; padding: 0.9rem 0.4rem; border-radius: 6px;
+                background: #f6f3ea; text-align: center; }
+        .tile strong { display: block; font-size: 2rem; color: #1f3a5f; }
+        .tile span { color: #555; }
+        .caption { margin: 0; color: #777; text-align: center; }
+        #chart svg { display: block; width: 100%; height: auto; margin-top: 1rem; }
+        .legend { margin: 0.3rem 0; color: #555; text-align: center; }
+        .legend i { display: inline-block; width: 0.8rem; height: 0.8rem;
+                    margin: 0 0.3rem 0 0.8rem; border-radius: 2px;
+                    vertical-align: -1px; }
+        .velo { background: #1f3a5f; }
+        .nage { background: #2aa6b8; }
+        .rando { background: #3f8f4f; }
+        .empty { color: #777; }
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
 </head>
@@ -24,31 +45,54 @@
     <main>
         <img class="cyclist" src="{{ url_for('static', filename='cyclist.jpg') }}"
              alt="Un cycliste sur une route de campagne, face aux collines">
-        {% if summary %}
-        <div class="cards">
-            <section class="card">
-                <h2>Saison {{ season }}</h2>
-                <div class="figures">
-                    <p><strong>{{ "%.0f"|format(summary.season.km) }}</strong> km</p>
-                    <p><strong>{{ "%.0f"|format(summary.season.minutes) }}</strong> min</p>
-                    <p><strong>{{ summary.season.rides }}</strong> sorties</p>
-                </div>
-                <a href="{{ url_for('rides') }}">voir les sorties</a>
-            </section>
-            <section class="card">
-                <h2>Cette semaine</h2>
-                <div class="figures">
-                    <p><strong>{{ "%.0f"|format(summary.week.km) }}</strong> km</p>
-                    <p><strong>{{ "%.0f"|format(summary.week.minutes) }}</strong> min</p>
-                </div>
-                <p class="before">Semaine dernière :
-                    {{ "%.0f"|format(summary.last_week.km) }} km,
-                    {{ "%.0f"|format(summary.last_week.minutes) }} min</p>
-                <a href="{{ url_for('weeks') }}">voir les semaines</a>
-            </section>
-        </div>
+        {% if activities is none %}
+        <p class="empty">Pas encore d'activités : touche ↻ pour les récupérer
+            d'intervals.icu.</p>
         {% else %}
-        <p>Pas encore de fichier pour la saison {{ season }}.</p>
+        <div class="choice sports">
+            <button type="button" data-sport="velo">
+                <svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="7" cy="17" r="5"/><circle cx="25" cy="17" r="5"/>
+                    <path d="M7 17 L15 17 L21 10 L25 17 M15 17 L12.5 9 M20 8 H23"/>
+                    <circle cx="22" cy="3.5" r="2" fill="currentColor" stroke="none"/>
+                </svg>{{ sports.velo }}</button>
+            <button type="button" data-sport="nage">
+                <svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round">
+                    <circle cx="22" cy="6" r="2.5" fill="currentColor" stroke="none"/>
+                    <path d="M6 12 L14 8 L19 12"/>
+                    <path d="M2 18 q4 -4 8 0 t8 0 t8 0 t6 0"/>
+                </svg>{{ sports.nage }}</button>
+            <button type="button" data-sport="rando">
+                <svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="15" cy="3.5" r="2.2" fill="currentColor" stroke="none"/>
+                    <path d="M15 7 L14 14 L10 22 M14 14 L18 22 M15 9 L19 12 M15 9 L11 12"/>
+                    <path d="M22 9 L22 23"/>
+                </svg>{{ sports.rando }}</button>
+        </div>
+        <div class="choice periods">
+            {% for period in period_names %}
+            <button type="button" data-period="{{ period }}">{{ period|capitalize }}</button>
+            {% endfor %}
+        </div>
+        <div class="tiles">
+            <div class="tile"><strong id="count"></strong><span id="count-label"></span></div>
+            <div class="tile"><strong id="time"></strong><span>heures</span></div>
+            <div class="tile"><strong id="km"></strong><span>km</span></div>
+        </div>
+        <p class="caption" id="caption"></p>
+        <div id="chart"></div>
+        <p class="legend">
+            {% for key, label in sports.items() %}<i class="{{ key }}"></i>{{ label }} {% endfor %}
+        </p>
+        <script>
+            // Season's activities [{date, sport, seconds, km, ...}], oldest first
+            const ACTIVITIES = {{ activities|tojson }};
+            const PERIODS = {{ periods|tojson }};
+        </script>
+        <script src="{{ url_for('static', filename='home.js') }}"></script>
         {% endif %}
     </main>
     {% include "_footer.html" %}

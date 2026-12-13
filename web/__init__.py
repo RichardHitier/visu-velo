@@ -23,6 +23,13 @@ from flask import (  # noqa: E402
 )
 from odf.opendocument import load  # noqa: E402
 
+from velo_tools.activities import (  # noqa: E402
+    PERIODS,
+    SPORT_LABELS,
+    load_activities,
+    period_starts,
+    season_start,
+)
 from velo_tools.graphers import plot_season_grid, show_resume  # noqa: E402
 from velo_tools.journal import (  # noqa: E402
     adjacent_season,
@@ -35,7 +42,6 @@ from velo_tools.readers import ods_to_df, summarize  # noqa: E402
 from velo_tools.season import (  # noqa: E402
     UNIT_LABELS,
     UNITS,
-    home_summary,
     season_first_monday,
     weekly_totals,
 )
@@ -295,15 +301,21 @@ def create_app():
 
     @app.route("/")
     def home():
-        """Home page: the cyclist picture and the current season's figures
-        (None when its ODS does not exist yet)."""
-        today = datetime.date.today()
-        path = current_season_file(app.config["ODS_DIR"], today)
-        summary = None
-        if path.exists():
-            summary = home_summary(read_rides(load(str(path))), today)
+        """Home page: the cyclist picture, then the season's activities
+        (intervals.icu, activities.json) summed in the browser by the
+        sports and the period chosen. activities is None before the
+        first download."""
+        today = app.config.get("TODAY") or datetime.date.today()
+        rows = load_activities(Path(app.config["INTERVALS_DIR"]) / "activities.json")
+        if rows is not None:
+            start = season_start(today).isoformat()
+            rows = [r for r in rows if start <= r["date"] <= today.isoformat()]
         return render_template(
-            "home.html", season=_season_name(path), summary=summary
+            "home.html",
+            activities=rows,
+            periods=period_starts(today),
+            period_names=PERIODS,
+            sports=SPORT_LABELS,
         )
 
     return app
