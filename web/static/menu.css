@@ -53,6 +53,14 @@ nav.menu form.update .icon {
     line-height: 1;
 }
 
+/* Computer: the links on the left and the button on the right of the
+   pages' column (main: 60rem, 1rem padding), their text on its edges */
+@media (min-width: 601px) {
+    nav.menu {
+        padding: 0 max(0.25rem, calc((100% - 58rem) / 2 - 0.75rem));
+    }
+}
+
 /* Phone: the button shrinks to its icon, which turns while updating,
    and the links get closer, so the menu fits on one line */
 @media (max-width: 600px) {

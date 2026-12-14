@@ -11,6 +11,9 @@ const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
 const CHOICE_KEY = "home.choice";
 const TOP_MINUTES = 4 * 60; // time axis of a week or a month; longer bars are cut
 const WEEK_TOP_MINUTES = 12 * 60; // time axis of a season, one bar per week
+// Computer (as in home.html): the chart is drawn twice as wide, so it fills
+// the column without getting taller
+const WIDE = window.matchMedia("(min-width: 601px)");
 
 // "1:05" for 3900 s
 function hhmm(seconds) {
@@ -53,7 +56,7 @@ function dayNumber(iso) {
 // Longer (a season): one bar per week, its sports stacked (0 to 12 h),
 // month names.
 function chartSvg(rows, start, end) {
-    const W = 360, H = 200, LEFT = 34, BOTTOM = 34, TOP = 10;
+    const W = WIDE.matches ? 720 : 360, H = 200, LEFT = 34, BOTTOM = 34, TOP = 10;
     const first = dayNumber(start);
     const days = dayNumber(end) - first + 1;
     const weekly = days > 31;
@@ -213,5 +216,8 @@ for (const [id, step] of [["previous", -1], ["next", 1]]) {
         show(choice);
     });
 }
+
+// Redrawn at the width of the screen when it crosses 600px
+WIDE.addEventListener("change", () => show(choice));
 
 show(choice);
