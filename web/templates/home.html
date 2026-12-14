@@ -7,28 +7,29 @@
     <style>
         body { margin: 0; font-family: system-ui, sans-serif; color: #333; }
         main { max-width: 60rem; margin: 0 auto; padding: 1rem; }
-        img.cyclist { display: block; width: 100%; height: auto;
+        img.cyclist { display: block; width: 100%; height: 9rem;
+                      object-fit: cover; object-position: center 60%;
                       border-radius: 6px; }
-        .choice { display: flex; gap: 0.5rem; margin: 1rem 0 0; }
-        .choice + .choice { margin-top: 0.5rem; }
+        .choice { display: flex; gap: 0.5rem; margin: 0.6rem 0 0; }
+        .choice + .choice { margin-top: 0.4rem; }
         .choice button { flex: 1; display: flex; align-items: center;
                          justify-content: center; gap: 0.4rem;
-                         padding: 0.6rem 0.3rem; border: 2px solid #1f3a5f;
+                         padding: 0.3rem; border: 2px solid #1f3a5f;
                          border-radius: 6px; background: #fff; color: #1f3a5f;
-                         font: inherit; font-size: 1rem; cursor: pointer; }
-        .choice button svg { width: 1.6rem; height: 1.3rem; }
+                         font: inherit; font-size: 0.95rem; cursor: pointer; }
+        .choice button svg { width: 1.4rem; height: 1.1rem; }
         .choice button.on { background: #1f3a5f; color: #fff; }
         .choice.periods button { border-color: #c9b98f; color: #7a6630;
-                                 padding: 0.45rem 0.3rem; }
+                                 padding: 0.2rem 0.3rem; }
         .choice.periods button.on { background: #f2b134; border-color: #f2b134;
                                     color: #2b2b2b; font-weight: bold; }
-        .tiles { display: flex; gap: 0.6rem; margin: 1rem 0; }
+        .tiles { display: flex; gap: 0.6rem; margin: 0.6rem 0 0; }
         .tile { flex: 1; padding: 0.9rem 0.4rem; border-radius: 6px;
                 background: #f6f3ea; text-align: center; }
         .tile strong { display: block; font-size: 2rem; color: #1f3a5f; }
         .tile span { color: #555; }
-        .caption { margin: 0; color: #777; text-align: center; }
-        #chart svg { display: block; width: 100%; height: auto; margin-top: 1rem; }
+        #chart svg { display: block; width: 100%; height: auto; max-height: 45vh;
+                    margin: 0.8rem auto 0; }
         .legend { margin: 0.3rem 0; color: #555; text-align: center; }
         .legend i { display: inline-block; width: 0.8rem; height: 0.8rem;
                     margin: 0 0.3rem 0 0.8rem; border-radius: 2px;
@@ -49,6 +50,11 @@
         <p class="empty">Pas encore d'activités : touche ↻ pour les récupérer
             d'intervals.icu.</p>
         {% else %}
+        <div class="tiles">
+            <div class="tile"><strong id="count"></strong><span id="count-label"></span></div>
+            <div class="tile"><strong id="time"></strong><span>heures</span></div>
+            <div class="tile"><strong id="km"></strong><span>km</span></div>
+        </div>
         <div class="choice sports">
             <button type="button" data-sport="velo">
                 <svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor"
@@ -77,12 +83,6 @@
             <button type="button" data-period="{{ period }}">{{ period|capitalize }}</button>
             {% endfor %}
         </div>
-        <div class="tiles">
-            <div class="tile"><strong id="count"></strong><span id="count-label"></span></div>
-            <div class="tile"><strong id="time"></strong><span>heures</span></div>
-            <div class="tile"><strong id="km"></strong><span>km</span></div>
-        </div>
-        <p class="caption" id="caption"></p>
         <div id="chart"></div>
         <p class="legend">
             {% for key, label in sports.items() %}<i class="{{ key }}"></i>{{ label }} {% endfor %}

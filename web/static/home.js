@@ -45,8 +45,9 @@ function dayNumber(iso) {
 
 // SVG histogram on a time axis from start to end (ISO dates): one slot per
 // day, bar height = activity time (axis 0 to 4 h), activities of the same day side by side.
-// Axis: each day named for a week; a tick per day and 1, 8, 15... for a
-// month; month names and a line before each Monday for longer periods.
+// Axis: each day named for a week; a tick per day and the Mondays named
+// for a month; month names for longer periods; a line before each Monday
+// beyond a week.
 function chartSvg(rows, start, end) {
     const W = 360, H = 200, LEFT = 34, BOTTOM = 34, TOP = 10;
     const first = dayNumber(start);
@@ -63,26 +64,26 @@ function chartSvg(rows, start, end) {
         svg += `<line x1="${LEFT}" x2="${W}" y1="${y}" y2="${y}" stroke="#e5e0d3"/>`;
         svg += `<text x="${LEFT - 4}" y="${y + 4}" text-anchor="end" font-size="10" fill="#777">${hhmm(m * 60)}</text>`;
     }
+    let monthShown = false; // month name under the first day label only
     for (let i = 0; i < days; i++) {
         const date = new Date((first + i) * 86400000);
         const day = date.getUTCDate(), month = date.getUTCMonth();
         const left = plotLeft + i * slot, middle = left + slot / 2;
+        if (days > 7 && date.getUTCDay() === 1 && i > 0) {
+            svg += `<line x1="${left}" x2="${left}" y1="${TOP}" y2="${base}" stroke="#eee9dc"/>`;
+        }
         if (days > 7 && days <= 31) {
             svg += `<line x1="${middle}" x2="${middle}" y1="${base}" y2="${base + 4}" stroke="#bbb"/>`;
         }
-        if (days <= 7 || (days <= 31 && day % 7 === 1)) {
+        if (days <= 7 || (days <= 31 && date.getUTCDay() === 1)) {
             svg += `<text x="${middle}" y="${base + 15}" text-anchor="middle" font-size="10" fill="#555">${day}</text>`;
-            if (i === 0) {
+            if (!monthShown) {
+                monthShown = true;
                 svg += `<text x="${middle}" y="${base + 28}" text-anchor="middle" font-size="10" fill="#999">${MONTHS[month]}</text>`;
             }
-        } else if (days > 31) {
-            if (date.getUTCDay() === 1 && i > 0) {
-                svg += `<line x1="${left}" x2="${left}" y1="${TOP}" y2="${base}" stroke="#eee9dc"/>`;
-            }
-            if (day === 1) {
-                svg += `<line x1="${left}" x2="${left}" y1="${base}" y2="${base + 5}" stroke="#bbb"/>`;
-                svg += `<text x="${left + 3}" y="${base + 16}" font-size="10" fill="#555">${MONTHS[month]}</text>`;
-            }
+        } else if (days > 31 && day === 1) {
+            svg += `<line x1="${left}" x2="${left}" y1="${base}" y2="${base + 5}" stroke="#bbb"/>`;
+            svg += `<text x="${left + 3}" y="${base + 16}" font-size="10" fill="#555">${MONTHS[month]}</text>`;
         }
     }
     const byDay = new Map();
@@ -118,7 +119,6 @@ function show(choice) {
         choice.sports.length === 1 ? NOUNS[choice.sports[0]] : "activités";
     document.getElementById("time").textContent = hhmm(seconds);
     document.getElementById("km").textContent = kmText(km);
-    document.getElementById("caption").textContent = PERIODS[choice.period].caption;
     document.getElementById("chart").innerHTML = chartSvg(rows, start, end);
     for (const button of document.querySelectorAll("[data-sport]")) {
         button.classList.toggle("on", choice.sports.includes(button.dataset.sport));
