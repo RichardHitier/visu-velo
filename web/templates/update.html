@@ -10,6 +10,7 @@
         h1 { font-size: 1.3rem; }
         .ok { color: #1a7f37; }
         .failed { color: #b42318; }
+        .busy { color: #7a6630; }
         pre { background: #f6f6f4; padding: 0.75rem; overflow-x: auto; }
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='menu.css') }}">
@@ -18,8 +19,11 @@
     {% include "_menu.html" %}
     <main>
         <h1>Mise à jour depuis intervals.icu</h1>
-        {% if ok %}
+        {% if status == "ok" %}
         <p class="ok">Mise à jour terminée.</p>
+        {% elif status == "busy" %}
+        <p class="busy">Une mise à jour est déjà en cours : ses données
+            seront là dans un instant.</p>
         {% else %}
         <p class="failed">La mise à jour a échoué.</p>
         {% endif %}

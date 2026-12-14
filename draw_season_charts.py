@@ -3,7 +3,7 @@ minutes, into the site's SVG cache, so that visitors never wait for them.
 
 Run by deploy/update.sh once the ODS is updated. The charts are asked to
 the app in this process (Flask test client), not over HTTP: the update
-button runs update.sh inside the site's only gunicorn worker.
+button runs update.sh inside a gunicorn worker.
 
     python draw_season_charts.py [ODS_DIR]
 """

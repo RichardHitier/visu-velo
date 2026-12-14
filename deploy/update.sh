@@ -17,6 +17,15 @@ PYTHON="${PYTHON:-.venv/bin/python}"   # set by the web app to its own Python
 ENV_FILE="${VISU_VELO_ENV_FILE:-${HOME:-}/.config/visu-velo/intervals.env}"
 if [[ -f $ENV_FILE ]]; then set -a; . "$ENV_FILE"; set +a; fi
 
+# One update at a time. The web button (VISU_VELO_UPDATE_NOWAIT set) doesn't
+# wait for the other one: it would exceed gunicorn's timeout; it exits 75.
+exec 9>"$DATA_DIR/.update.lock"
+if [[ -n ${VISU_VELO_UPDATE_NOWAIT:-} ]]; then
+    flock -n 9 || { echo "Another update is running." >&2; exit 75; }
+else
+    flock 9
+fi
+
 # Tracks of the last 60 days (the whole history: once by hand, with --oldest).
 # A failed ride is asked for again next time; it must not block the ODS update.
 "$PYTHON" download_intervals_tracks.py \
@@ -32,10 +41,8 @@ if (( month < 11 )); then year=$(printf '%02d' $((10#$year - 1))); fi
 ods="$DATA_DIR/ProgrammeCyclo_${year}-$(printf '%02d' $((10#$year + 1))).ods"
 [[ -f $ods ]] || { echo "No $ods: create it on the PC, then velo-push" >&2; exit 1; }
 
-# One update at a time; write a copy, then swap it in, so the site and
-# velo-pull never read a half-written file
-exec 9>"$DATA_DIR/.update.lock"
-flock 9
+# Write a copy, then swap it in, so the site and velo-pull never read a
+# half-written file
 tmp="$ods.tmp.ods"
 "$PYTHON" download_intervals.py "$ods" --output "$tmp"
 mv "$tmp" "$ods"

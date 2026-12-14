@@ -59,3 +59,18 @@ def test_update_keeps_the_environment_keys_without_a_keys_file(tmp_path):
     result = run_update(tmp_path, INTERVALS_API_KEY="from-shell")
     assert result.returncode == 0, result.stderr
     assert "download_intervals.py key=from-shell" in result.stdout
+
+
+def test_update_from_the_button_does_not_wait_for_another_update(tmp_path):
+    lock = tmp_path / ".update.lock"
+    holder = subprocess.Popen(["flock", str(lock), "sleep", "10"])
+    try:
+        for _ in range(50):  # until the holder has the lock
+            if subprocess.run(["flock", "-n", str(lock), "true"]).returncode:
+                break
+        result = run_update(tmp_path, VISU_VELO_UPDATE_NOWAIT="1")
+    finally:
+        holder.kill()
+    assert result.returncode == 75
+    assert "Another update is running." in result.stderr
+    assert "download_intervals.py" not in result.stdout

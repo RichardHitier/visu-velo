@@ -63,6 +63,7 @@ UPDATE_COMMAND = [
     str(Path(__file__).resolve().parent.parent / "deploy" / "update.sh")
 ]
 UPDATE_TIMEOUT_S = 100  # below gunicorn's --timeout 120
+UPDATE_BUSY_EXIT = 75  # update.sh: another update holds the lock
 # Version shown in the footer; bumped before each commit
 VERSION_FILE = Path(__file__).resolve().parent.parent / "VERSION"
 
@@ -169,11 +170,14 @@ def _local_path(url):
 
 def run_update(command, ods_dir, timeout=UPDATE_TIMEOUT_S):
     """Run the update command with this Python and ods_dir; return
-    (ok, output), output being stdout and stderr together."""
+    (status, output): status 'ok', 'failed' or 'busy' (another update is
+    running: the command doesn't wait for it), output being stdout and
+    stderr together."""
     env = {
         **os.environ,
         "PYTHON": sys.executable,
         "VISU_VELO_ODS_DIR": str(ods_dir),
+        "VISU_VELO_UPDATE_NOWAIT": "1",
     }
     try:
         result = subprocess.run(
@@ -188,8 +192,10 @@ def run_update(command, ods_dir, timeout=UPDATE_TIMEOUT_S):
         output = error.output or ""
         if isinstance(output, bytes):
             output = output.decode(errors="replace")
-        return False, f"{output}\nStopped after {timeout} s."
-    return result.returncode == 0, result.stdout
+        return "failed", f"{output}\nStopped after {timeout} s."
+    if result.returncode == UPDATE_BUSY_EXIT:
+        return "busy", result.stdout
+    return ("ok" if result.returncode == 0 else "failed"), result.stdout
 
 
 def create_app():
@@ -210,11 +216,13 @@ def create_app():
     def update():
         """Run the intervals.icu update now (menu button), then show its
         output with a link back to the page the button was on."""
-        ok, output = run_update(
+        status, output = run_update(
             app.config["UPDATE_COMMAND"], app.config["ODS_DIR"]
         )
         back = _local_path(request.form.get("next", "/"))
-        return render_template("update.html", ok=ok, output=output, back=back)
+        return render_template(
+            "update.html", status=status, output=output, back=back
+        )
 
     @app.route("/routes")
     def routes():

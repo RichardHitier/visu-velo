@@ -278,9 +278,16 @@ def test_update_stops_a_command_that_takes_too_long(tmp_path):
     command = tmp_path / "slow.sh"
     command.write_text("#!/usr/bin/env bash\necho started\nsleep 5\n")
     command.chmod(0o755)
-    ok, output = run_update([str(command)], tmp_path, timeout=0.5)
-    assert not ok
+    status, output = run_update([str(command)], tmp_path, timeout=0.5)
+    assert status == "failed"
     assert "Stopped after 0.5 s." in output
+
+
+def test_update_says_when_another_update_is_running(tmp_path):
+    client = update_client(tmp_path, '[[ -n $VISU_VELO_UPDATE_NOWAIT ]] && exit 75')
+    page = text(client.post("/update"))
+    assert "Une mise à jour est déjà en cours" in page
+    assert "a échoué" not in page
 
 
 @pytest.mark.parametrize(
