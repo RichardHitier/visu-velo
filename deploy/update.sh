@@ -39,3 +39,8 @@ flock 9
 tmp="$ods.tmp.ods"
 "$PYTHON" download_intervals.py "$ods" --output "$tmp"
 mv "$tmp" "$ods"
+
+# Draw the current season's charts now (rides and weeks, km and minutes),
+# so visitors never wait for them; older seasons stay in the cache.
+VISU_VELO_ODS_DIR="$DATA_DIR" "$PYTHON" draw_season_charts.py "$DATA_DIR" \
+    || echo "Season charts not drawn, drawn at the first visit" >&2

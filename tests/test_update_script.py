@@ -52,6 +52,7 @@ def test_update_loads_the_keys_file(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "download_intervals_tracks.py key=from-file" in result.stdout
     assert "download_intervals.py key=from-file" in result.stdout
+    assert "draw_season_charts.py key=from-file" in result.stdout
 
 
 def test_update_keeps_the_environment_keys_without_a_keys_file(tmp_path):
