@@ -57,8 +57,13 @@
 <body>
     {% include "_menu.html" %}
     <main>
-        <img class="cyclist" src="{{ url_for('static', filename='cyclist.jpg') }}"
-             alt="Un cycliste sur une route de campagne, face aux collines">
+        {# A picture drawn for each screen: 5:2 on a phone, 16:5 above 600px #}
+        <picture>
+            <source media="(max-width: 600px)"
+                    srcset="{{ url_for('static', filename='cyclist-mobile.webp') }}">
+            <img class="cyclist" src="{{ url_for('static', filename='cyclist.jpg') }}"
+                 alt="Un cycliste sur une route de campagne, face aux collines">
+        </picture>
         {% if activities is none %}
         <p class="empty">Pas encore d'activités : touche ↻ pour les récupérer
             d'intervals.icu.</p>

@@ -343,6 +343,7 @@ def test_home_shows_the_picture_choices_and_the_activities(tmp_path):
     ]
     page = text(home_client(tmp_path, rows).get("/"))
     assert 'src="/static/cyclist.jpg"' in page
+    assert 'srcset="/static/cyclist-mobile.webp"' in page
     for sport in ("velo", "nage", "rando"):
         assert f'data-sport="{sport}"' in page
     for period in ("semaine", "mois", "saison"):
