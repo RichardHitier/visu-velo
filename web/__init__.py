@@ -27,8 +27,7 @@ from velo_tools.activities import (  # noqa: E402
     PERIODS,
     SPORT_LABELS,
     load_activities,
-    period_starts,
-    season_start,
+    periods,
 )
 from velo_tools.graphers import plot_season_grid, show_resume  # noqa: E402
 from velo_tools.journal import (  # noqa: E402
@@ -309,19 +308,21 @@ def create_app():
 
     @app.route("/")
     def home():
-        """Home page: the cyclist picture, then the season's activities
-        (intervals.icu, activities.json) summed in the browser by the
-        sports and the period chosen. activities is None before the
-        first download."""
+        """Home page: the cyclist picture, then the intervals.icu
+        activities (activities.json) summed in the browser by the sports
+        and the period chosen, with arrows back to the first activity.
+        activities is None before the first download."""
         today = app.config.get("TODAY") or datetime.date.today()
         rows = load_activities(Path(app.config["INTERVALS_DIR"]) / "activities.json")
+        first = None
         if rows is not None:
-            start = season_start(today).isoformat()
-            rows = [r for r in rows if start <= r["date"] <= today.isoformat()]
+            rows = [r for r in rows if r["date"] <= today.isoformat()]
+            if rows:
+                first = datetime.date.fromisoformat(rows[0]["date"])
         return render_template(
             "home.html",
             activities=rows,
-            periods=period_starts(today),
+            periods=periods(today, first),
             period_names=PERIODS,
             sports=SPORT_LABELS,
         )

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Download the season's intervals.icu activities for the home page.
+"""Download intervals.icu activities for the home page.
 
 Usage:
     python download_intervals_activities.py                     # this season
     python download_intervals_activities.py --oldest 2025-11-01
 
 Needs INTERVALS_API_KEY and INTERVALS_ATHLETE_ID in the environment.
-Rewrites data/intervals/activities.json with every ride, swim and walk
-from --oldest (default: Nov 1 of this season) to today.
+Replaces in data/intervals/activities.json every ride, swim and walk
+from --oldest (default: Nov 1 of this season) to today; the older ones
+already in the file are kept (once by hand with an older --oldest for
+the history).
 """
 
 import argparse
@@ -17,7 +19,13 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from velo_tools.activities import activity_rows, save_activities, season_start
+from velo_tools.activities import (
+    activity_rows,
+    load_activities,
+    merge_activities,
+    save_activities,
+    season_start,
+)
 from velo_tools.intervals import fetch_activities
 
 OUTPUT = Path(__file__).resolve().parent / "data" / "intervals" / "activities.json"
@@ -43,7 +51,10 @@ def main():
     rows = activity_rows(
         fetch_activities(athlete_id, api_key, args.oldest, date.today())
     )
-    save_activities(args.output, rows)
+    save_activities(
+        args.output,
+        merge_activities(load_activities(args.output), rows, args.oldest.isoformat()),
+    )
     counts = Counter(row["sport"] for row in rows)
     print(
         f"{len(rows)} activities since {args.oldest}: "

@@ -1,13 +1,16 @@
-// Home page: sums the season's activities (ACTIVITIES, PERIODS set by
-// home.html) for the sports and the period chosen, and draws their times
-// on a day-by-day axis. The choice is remembered in localStorage.
+// Home page: sums the activities (ACTIVITIES, PERIODS set by home.html)
+// for the sports and the period chosen, and draws their times on a
+// day-by-day axis. PERIODS holds every week, month and season, oldest
+// first: the arrows step through them, the current one is shown first.
+// The sports and the kind of period are remembered in localStorage.
 
 const COLORS = { velo: "#1f3a5f", nage: "#2aa6b8", rando: "#3f8f4f" };
 const NOUNS = { velo: "sorties", nage: "séances", rando: "randos" };
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
                 "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const CHOICE_KEY = "home.choice";
-const TOP_MINUTES = 4 * 60; // same time axis for every period; longer bars are cut
+const TOP_MINUTES = 4 * 60; // time axis of a week or a month; longer bars are cut
+const WEEK_TOP_MINUTES = 12 * 60; // time axis of a season, one bar per week
 
 // "1:05" for 3900 s
 function hhmm(seconds) {
@@ -43,16 +46,18 @@ function dayNumber(iso) {
     return Date.UTC(y, m - 1, d) / 86400000;
 }
 
-// SVG histogram on a time axis from start to end (ISO dates): one slot per
-// day, bar height = activity time (axis 0 to 4 h), activities of the same day side by side.
-// Axis: each day named for a week; a tick per day and the Mondays named
-// for a month; month names for longer periods; a line before each Monday
-// beyond a week.
+// SVG histogram on a time axis from start to end (ISO dates), one slot per
+// day. Up to a month: one bar per activity, height = its time (0 to 4 h),
+// activities of the same day side by side; each day named for a week; a
+// tick per day, the Mondays named and a line before them for a month.
+// Longer (a season): one bar per week, its sports stacked (0 to 12 h),
+// month names.
 function chartSvg(rows, start, end) {
     const W = 360, H = 200, LEFT = 34, BOTTOM = 34, TOP = 10;
     const first = dayNumber(start);
     const days = dayNumber(end) - first + 1;
-    const top = TOP_MINUTES, tick = 60;
+    const weekly = days > 31;
+    const top = weekly ? WEEK_TOP_MINUTES : TOP_MINUTES, tick = weekly ? 120 : 60;
     const plotLeft = LEFT + 4;
     const slot = (W - plotLeft) / days;
     const dayWidth = Math.max(Math.min(slot * 0.8, 40), 1.5);
@@ -69,7 +74,7 @@ function chartSvg(rows, start, end) {
         const date = new Date((first + i) * 86400000);
         const day = date.getUTCDate(), month = date.getUTCMonth();
         const left = plotLeft + i * slot, middle = left + slot / 2;
-        if (days > 7 && date.getUTCDay() === 1 && i > 0) {
+        if (days > 7 && !weekly && date.getUTCDay() === 1 && i > 0) {
             svg += `<line x1="${left}" x2="${left}" y1="${TOP}" y2="${base}" stroke="#eee9dc"/>`;
         }
         if (days > 7 && days <= 31) {
@@ -81,11 +86,24 @@ function chartSvg(rows, start, end) {
                 monthShown = true;
                 svg += `<text x="${middle}" y="${base + 28}" text-anchor="middle" font-size="10" fill="#999">${MONTHS[month]}</text>`;
             }
-        } else if (days > 31 && day === 1) {
+        } else if (weekly && day === 1) {
             svg += `<line x1="${left}" x2="${left}" y1="${base}" y2="${base + 5}" stroke="#bbb"/>`;
             svg += `<text x="${left + 3}" y="${base + 16}" font-size="10" fill="#555">${MONTHS[month]}</text>`;
         }
     }
+    svg += weekly
+        ? weekBars(rows, first, days, plotLeft, slot, base, plotHeight, top)
+        : dayBars(rows, first, plotLeft, slot, dayWidth, base, plotHeight, top);
+    svg += `<line x1="${plotLeft}" x2="${W}" y1="${base}" y2="${base}" stroke="#ccc"/>`;
+    if (!rows.length) {
+        svg += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#999">aucune activité</text>`;
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Durée des activités">${svg}</svg>`;
+}
+
+// One bar per activity, side by side within their day's slot.
+function dayBars(rows, first, plotLeft, slot, dayWidth, base, plotHeight, top) {
+    let svg = "";
     const byDay = new Map();
     for (const row of rows) {
         if (!byDay.has(row.date)) byDay.set(row.date, []);
@@ -100,15 +118,48 @@ function chartSvg(rows, start, end) {
             svg += `<rect x="${x}" y="${base - h}" width="${width}" height="${h}" rx="${Math.min(2, width / 4)}" fill="${COLORS[row.sport]}"><title>${row.name} · ${hhmm(row.seconds)}</title></rect>`;
         });
     }
-    svg += `<line x1="${plotLeft}" x2="${W}" y1="${base}" y2="${base}" stroke="#ccc"/>`;
-    if (!rows.length) {
-        svg += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#999">aucune activité</text>`;
-    }
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Durée des activités, jour par jour">${svg}</svg>`;
+    return svg;
 }
 
+// One bar per week (Monday to Sunday, cut to the axis), its sports'
+// times stacked in the order of COLORS.
+function weekBars(rows, first, days, plotLeft, slot, base, plotHeight, top) {
+    const weeks = new Map(); // Monday's day number -> {sport: seconds}
+    for (const row of rows) {
+        const day = dayNumber(row.date);
+        const monday = day - ((new Date(day * 86400000).getUTCDay() + 6) % 7);
+        if (!weeks.has(monday)) weeks.set(monday, {});
+        const sums = weeks.get(monday);
+        sums[row.sport] = (sums[row.sport] || 0) + row.seconds;
+    }
+    let svg = "";
+    for (const [monday, sums] of weeks) {
+        const from = Math.max(monday, first), to = Math.min(monday + 7, first + days);
+        const room = (to - from) * slot, width = room * 0.8;
+        const x = plotLeft + (from - first) * slot + (room - width) / 2;
+        const date = new Date(monday * 86400000);
+        const total = Object.values(sums).reduce((a, b) => a + b, 0);
+        const title = `semaine du ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} · ${hhmm(total)}`;
+        let below = 0; // minutes already stacked
+        for (const sport of Object.keys(COLORS)) {
+            if (!sums[sport]) continue;
+            const low = Math.min(below, top), high = Math.min(below + sums[sport] / 60, top);
+            below += sums[sport] / 60;
+            const y = base - (plotHeight * high) / top, h = (plotHeight * (high - low)) / top;
+            svg += `<rect x="${x}" y="${y}" width="${width}" height="${h}" fill="${COLORS[sport]}"><title>${title}</title></rect>`;
+        }
+    }
+    return svg;
+}
+
+const choice = loadChoice();
+
+// Index of the period shown in PERIODS[choice.period]: the latest one.
+let shown = PERIODS[choice.period].length - 1;
+
 function show(choice) {
-    const { start, end } = PERIODS[choice.period];
+    const list = PERIODS[choice.period];
+    const { start, end, label } = list[shown];
     const rows = ACTIVITIES.filter(
         (r) => choice.sports.includes(r.sport) && r.date >= start && r.date <= end,
     );
@@ -119,6 +170,9 @@ function show(choice) {
         choice.sports.length === 1 ? NOUNS[choice.sports[0]] : "activités";
     document.getElementById("time").textContent = hhmm(seconds);
     document.getElementById("km").textContent = kmText(km);
+    document.getElementById("period-label").textContent = label;
+    document.getElementById("previous").disabled = shown === 0;
+    document.getElementById("next").disabled = shown === list.length - 1;
     document.getElementById("chart").innerHTML = chartSvg(rows, start, end);
     for (const button of document.querySelectorAll("[data-sport]")) {
         button.classList.toggle("on", choice.sports.includes(button.dataset.sport));
@@ -127,8 +181,6 @@ function show(choice) {
         button.classList.toggle("on", button.dataset.period === choice.period);
     }
 }
-
-const choice = loadChoice();
 
 // Sports switch on and off independently, at least one stays on.
 for (const button of document.querySelectorAll("[data-sport]")) {
@@ -141,10 +193,23 @@ for (const button of document.querySelectorAll("[data-sport]")) {
     });
 }
 
+// Another kind of period: the one holding the last day of the period
+// shown (the latest one when that day is to come), so a week of last
+// November becomes last November, then its season.
 for (const button of document.querySelectorAll("[data-period]")) {
     button.addEventListener("click", () => {
+        const end = PERIODS[choice.period][shown].end;
+        const list = PERIODS[button.dataset.period];
         choice.period = button.dataset.period;
+        shown = Math.max(0, list.findLastIndex((p) => p.start <= end));
         saveChoice(choice);
+        show(choice);
+    });
+}
+
+for (const [id, step] of [["previous", -1], ["next", 1]]) {
+    document.getElementById(id).addEventListener("click", () => {
+        shown = Math.min(Math.max(shown + step, 0), PERIODS[choice.period].length - 1);
         show(choice);
     });
 }

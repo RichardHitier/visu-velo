@@ -28,8 +28,15 @@
                 background: #f6f3ea; text-align: center; }
         .tile strong { display: block; font-size: 2rem; color: #1f3a5f; }
         .tile span { color: #555; }
+        .period-nav { display: flex; align-items: center; gap: 0.5rem;
+                      margin: 0.6rem 0 0; }
+        .period-nav span { flex: 1; text-align: center; color: #555; }
+        .period-nav button { width: 2.6rem; height: 2rem; border: 2px solid #c9b98f;
+                             border-radius: 6px; background: #fff; color: #7a6630;
+                             font-size: 1.4rem; line-height: 1; cursor: pointer; }
+        .period-nav button:disabled { opacity: 0.3; cursor: default; }
         #chart svg { display: block; width: 100%; height: auto; max-height: 45vh;
-                    margin: 0.8rem auto 0; }
+                    margin: 0.4rem auto 0; }
         .legend { margin: 0.3rem 0; color: #555; text-align: center; }
         .legend i { display: inline-block; width: 0.8rem; height: 0.8rem;
                     margin: 0 0.3rem 0 0.8rem; border-radius: 2px;
@@ -83,12 +90,18 @@
             <button type="button" data-period="{{ period }}">{{ period|capitalize }}</button>
             {% endfor %}
         </div>
+        <div class="period-nav">
+            <button type="button" id="previous" aria-label="Période précédente">‹</button>
+            <span id="period-label"></span>
+            <button type="button" id="next" aria-label="Période suivante">›</button>
+        </div>
         <div id="chart"></div>
         <p class="legend">
             {% for key, label in sports.items() %}<i class="{{ key }}"></i>{{ label }} {% endfor %}
         </p>
         <script>
-            // Season's activities [{date, sport, seconds, km, ...}], oldest first
+            // Activities [{date, sport, seconds, km, ...}] up to today, oldest first;
+            // every {start, end, label} week, month and season, oldest first
             const ACTIVITIES = {{ activities|tojson }};
             const PERIODS = {{ periods|tojson }};
         </script>

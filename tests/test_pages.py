@@ -334,9 +334,9 @@ def row(day, sport="velo"):
             "fitness": None}  # fmt: skip
 
 
-def test_home_shows_the_picture_choices_and_the_season_activities(tmp_path):
+def test_home_shows_the_picture_choices_and_the_activities(tmp_path):
     rows = [
-        row("2026-10-31"),  # previous season: left out
+        row("2025-10-31"),  # previous season: kept, for the arrows
         row("2026-11-08"),
         row("2026-12-08", "nage"),
         row("2026-12-14"),  # after today: left out
@@ -347,12 +347,15 @@ def test_home_shows_the_picture_choices_and_the_season_activities(tmp_path):
         assert f'data-sport="{sport}"' in page
     for period in ("semaine", "mois", "saison"):
         assert f'data-period="{period}"' in page
+    assert '"date": "2025-10-31"' in page
     assert '"date": "2026-11-08"' in page
     assert '"date": "2026-12-08"' in page
-    assert "2026-10-31" not in page
     assert "2026-12-14" not in page
+    # Periods from the first activity's: seasons 24-25 to 26-27
+    assert '"label": "saison 24-25"' in page
     assert '"start": "2026-12-07"' in page  # this week's Monday
-    assert "du lundi 7 au dimanche 13 d\\u00e9cembre" in page  # tojson escapes
+    assert '"end": "2027-10-31"' in page  # this season's end
+    assert 'id="previous"' in page and 'id="next"' in page
     assert 'src="/static/home.js"' in page
 
 

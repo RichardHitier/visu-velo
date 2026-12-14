@@ -1,8 +1,8 @@
-"""All intervals.icu activities of the season, for the home page.
+"""All intervals.icu activities, for the home page.
 
 download_intervals_activities.py writes them to data/intervals/activities.json
 (one dict per activity, see activity_row); the home page sums them by sport
-and period, and draws one bar per activity.
+and period (see periods), and draws them on a day-by-day axis.
 """
 
 import json
@@ -69,6 +69,13 @@ def save_activities(path, rows):
     tmp.replace(path)
 
 
+def merge_activities(kept, fresh, oldest):
+    """Rows of kept dated before oldest (an ISO date), then fresh ones:
+    the download from oldest to today keeps the history already saved."""
+    older = [row for row in kept or [] if row["date"] < oldest]
+    return sorted(older + fresh, key=lambda row: row["date"])
+
+
 def load_activities(path):
     """Rows written by save_activities, or None when the file is missing."""
     path = Path(path)
@@ -83,40 +90,56 @@ def season_start(today):
     return date(year, 11, 1)
 
 
-def period_starts(today):
-    """First and last day of each period around today: this week (Monday to
-    Sunday), this month (1st to last day), this season (Nov 1 to today, so
-    that the chart axis doesn't squeeze the rides seen so far), with a
-    caption for each."""
-    monday = today - timedelta(days=today.weekday())
+def _week(monday):
     sunday = monday + timedelta(days=6)
-    first = today.replace(day=1)
-    last_of_month = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-    start = season_start(today)
-    if monday.month == sunday.month:
-        week = (
-            f"du lundi {monday.day} au dimanche {sunday.day} {MONTHS[sunday.month - 1]}"
+    if monday.year != sunday.year:
+        label = (
+            f"du {monday.day} {MONTHS[monday.month - 1]} {monday.year}"
+            f" au {sunday.day} {MONTHS[sunday.month - 1]} {sunday.year}"
+        )
+    elif monday.month != sunday.month:
+        label = (
+            f"du {monday.day} {MONTHS[monday.month - 1]}"
+            f" au {sunday.day} {MONTHS[sunday.month - 1]} {sunday.year}"
         )
     else:
-        week = (
-            f"du lundi {monday.day} {MONTHS[monday.month - 1]}"
-            f" au dimanche {sunday.day} {MONTHS[sunday.month - 1]}"
-        )
+        label = f"du {monday.day} au {sunday.day} {MONTHS[sunday.month - 1]} {sunday.year}"
+    return {"start": monday.isoformat(), "end": sunday.isoformat(), "label": label}
+
+
+def _month(first):
+    following = (first + timedelta(days=32)).replace(day=1)
     return {
-        "semaine": {
-            "start": monday.isoformat(),
-            "end": sunday.isoformat(),
-            "caption": week,
-        },
-        "mois": {
-            "start": first.isoformat(),
-            "end": last_of_month.isoformat(),
-            "caption": f"{MONTHS[today.month - 1]} {today.year}",
-        },
-        "saison": {
-            "start": start.isoformat(),
-            "end": today.isoformat(),
-            "caption": f"saison {start.year % 100:02d}-{(start.year + 1) % 100:02d},"
-            " depuis le 1er novembre",
-        },
+        "start": first.isoformat(),
+        "end": (following - timedelta(days=1)).isoformat(),
+        "label": f"{MONTHS[first.month - 1]} {first.year}",
     }
+
+
+def _season(start):
+    return {
+        "start": start.isoformat(),
+        "end": date(start.year + 1, 10, 31).isoformat(),
+        "label": f"saison {start.year % 100:02d}-{(start.year + 1) % 100:02d}",
+    }
+
+
+def periods(today, first=None):
+    """Every week (Monday to Sunday), month and season (Nov 1 to Oct 31),
+    oldest first, from the one holding first (default: today) to the one
+    holding today; each {start, end, label}. The home page arrows step
+    through them."""
+    first = min(first or today, today)
+    weeks, monday = [], first - timedelta(days=first.weekday())
+    while monday <= today:
+        weeks.append(_week(monday))
+        monday += timedelta(days=7)
+    months, day = [], first.replace(day=1)
+    while day <= today:
+        months.append(_month(day))
+        day = (day + timedelta(days=32)).replace(day=1)
+    seasons, start = [], season_start(first)
+    while start <= today:
+        seasons.append(_season(start))
+        start = start.replace(year=start.year + 1)
+    return {"semaine": weeks, "mois": months, "saison": seasons}

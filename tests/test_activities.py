@@ -6,7 +6,8 @@ from velo_tools.activities import (
     activity_row,
     activity_rows,
     load_activities,
-    period_starts,
+    merge_activities,
+    periods,
     save_activities,
     season_start,
 )
@@ -84,35 +85,52 @@ def test_season_start(today, start):
     assert season_start(today) == start
 
 
-def test_period_starts():
-    periods = period_starts(date(2026, 12, 13))  # a Sunday
-    assert periods == {
-        "semaine": {
-            "start": "2026-12-07",
-            "end": "2026-12-13",
-            "caption": "du lundi 7 au dimanche 13 décembre",
-        },
-        "mois": {
-            "start": "2026-12-01",
-            "end": "2026-12-31",
-            "caption": "décembre 2026",
-        },
-        "saison": {
-            "start": "2026-11-01",
-            "end": "2026-12-13",
-            "caption": "saison 26-27, depuis le 1er novembre",
-        },
-    }
+def test_periods_of_today_only():
+    assert periods(date(2026, 12, 13)) == {  # a Sunday
+        "semaine": [
+            {"start": "2026-12-07", "end": "2026-12-13",
+             "label": "du 7 au 13 décembre 2026"},
+        ],
+        "mois": [
+            {"start": "2026-12-01", "end": "2026-12-31", "label": "décembre 2026"},
+        ],
+        "saison": [
+            {"start": "2026-11-01", "end": "2027-10-31", "label": "saison 26-27"},
+        ],
+    }  # fmt: skip
 
 
-def test_week_over_two_months():
-    week = period_starts(date(2026, 12, 2))["semaine"]
-    assert week == {
-        "start": "2026-11-30",
-        "end": "2026-12-06",
-        "caption": "du lundi 30 novembre au dimanche 6 décembre",
-    }
+def test_periods_from_the_first_activity():
+    every = periods(date(2026, 12, 2), first=date(2025, 10, 30))
+    assert [w["start"] for w in every["semaine"][:2]] == ["2025-10-27", "2025-11-03"]
+    assert every["semaine"][-1]["start"] == "2026-11-30"
+    assert len(every["mois"]) == 15  # Oct 2025 to Dec 2026
+    assert [s["label"] for s in every["saison"]] == [
+        "saison 24-25", "saison 25-26", "saison 26-27",
+    ]  # fmt: skip
+
+
+def test_week_over_two_months_and_two_years():
+    assert periods(date(2026, 12, 2))["semaine"][0]["label"] == (
+        "du 30 novembre au 6 décembre 2026"
+    )
+    assert periods(date(2026, 12, 30))["semaine"][0]["label"] == (
+        "du 28 décembre 2026 au 3 janvier 2027"
+    )
 
 
 def test_month_end_in_february():
-    assert period_starts(date(2028, 2, 10))["mois"]["end"] == "2028-02-29"
+    assert periods(date(2028, 2, 10))["mois"][0]["end"] == "2028-02-29"
+
+
+def test_merge_keeps_the_history_before_the_download():
+    kept = [{"date": "2025-12-01", "id": "old"}, {"date": "2026-11-05", "id": "stale"}]
+    fresh = [{"date": "2026-11-05", "id": "new"}, {"date": "2026-11-02", "id": "n2"}]
+    merged = merge_activities(kept, fresh, "2026-11-01")
+    assert [r["id"] for r in merged] == ["old", "n2", "new"]
+
+
+def test_merge_without_a_file_yet():
+    assert merge_activities(None, [{"date": "2026-11-02"}], "2026-11-01") == [
+        {"date": "2026-11-02"}
+    ]
