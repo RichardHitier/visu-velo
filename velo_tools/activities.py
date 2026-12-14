@@ -84,11 +84,14 @@ def season_start(today):
 
 
 def period_starts(today):
-    """First day of each period ending today: this week (Monday), this
-    month, this season (Nov 1), with a caption for each."""
+    """First and last day of each period around today: this week (Monday to
+    Sunday), this month (1st to last day), this season (Nov 1 to today, so
+    that the chart axis doesn't squeeze the rides seen so far), with a
+    caption for each."""
     monday = today - timedelta(days=today.weekday())
     sunday = monday + timedelta(days=6)
     first = today.replace(day=1)
+    last_of_month = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
     start = season_start(today)
     if monday.month == sunday.month:
         week = (
@@ -100,13 +103,19 @@ def period_starts(today):
             f" au dimanche {sunday.day} {MONTHS[sunday.month - 1]}"
         )
     return {
-        "semaine": {"start": monday.isoformat(), "caption": week},
+        "semaine": {
+            "start": monday.isoformat(),
+            "end": sunday.isoformat(),
+            "caption": week,
+        },
         "mois": {
             "start": first.isoformat(),
+            "end": last_of_month.isoformat(),
             "caption": f"{MONTHS[today.month - 1]} {today.year}",
         },
         "saison": {
             "start": start.isoformat(),
+            "end": today.isoformat(),
             "caption": f"saison {start.year % 100:02d}-{(start.year + 1) % 100:02d},"
             " depuis le 1er novembre",
         },

@@ -89,11 +89,17 @@ def test_period_starts():
     assert periods == {
         "semaine": {
             "start": "2026-12-07",
+            "end": "2026-12-13",
             "caption": "du lundi 7 au dimanche 13 décembre",
         },
-        "mois": {"start": "2026-12-01", "caption": "décembre 2026"},
+        "mois": {
+            "start": "2026-12-01",
+            "end": "2026-12-31",
+            "caption": "décembre 2026",
+        },
         "saison": {
             "start": "2026-11-01",
+            "end": "2026-12-13",
             "caption": "saison 26-27, depuis le 1er novembre",
         },
     }
@@ -103,5 +109,10 @@ def test_week_over_two_months():
     week = period_starts(date(2026, 12, 2))["semaine"]
     assert week == {
         "start": "2026-11-30",
+        "end": "2026-12-06",
         "caption": "du lundi 30 novembre au dimanche 6 décembre",
     }
+
+
+def test_month_end_in_february():
+    assert period_starts(date(2028, 2, 10))["mois"]["end"] == "2028-02-29"
